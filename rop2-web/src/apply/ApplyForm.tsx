@@ -1,11 +1,12 @@
 import { createRef, useEffect, useMemo, useRef, useState } from 'react';
 import './ApplyForm.scss';
 import { Button, Card, Divider, Flex, Form, Result, Skeleton, Typography } from 'antd';
-import { ValueOf, FormQuestion, parseChoices } from '../shared/FormQuestion';
+import { AnswerValue, FormQuestion, parseChoices } from '../shared/FormQuestion';
 import { defaultForm, FormDetail, QuestionGroup, ValidQuestion } from '../console/shared/useForm';
 import { useData } from '../api/useData';
 import { Depart } from '../console/shared/useOrg';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { isAttachment } from '../api/attachment';
 import { saveResult } from '../api/applicant';
 import { message } from '../App';
 import { builtinPhoneQuestion } from '../console/form/FormEdit';
@@ -18,12 +19,13 @@ import { QRCodeCanvas } from 'qrcode.react';
 function QRCodeDisplay({ link }: { link: string }) {
   return (
     <Flex className="qrcode">
-      <QRCodeCanvas value={link} size={300} level="H" />
+      <QRCodeCanvas value={link} size={160} level="H" />
     </Flex>
   );
 }
 
 export function validate(question: ValidQuestion, value: unknown): boolean {
+  if (question.type === 'attachment') return !!question.optional || isAttachment(value);
   if (!question.optional) {
     if (!(value as Record<keyof any, any> | undefined)?.length) {
       return false;
@@ -119,32 +121,22 @@ export default function ApplyForm() {
     if (name) document.title = `${name} - 纳新开放系统`;
   }, [name]);
   const [departs] = useData<Depart[]>('/applicant/org', (resp) => resp.json(), [], { id: owner }, [owner], !formLoading && owner > 0);
+  const [uploads, setUploads] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [phone, setPhone] = useState(profilePhone);
   const answerStoreKey = useMemo(() => getAnswerStoreKey(zjuId, formId), [zjuId, formId]);
   const [answer, _setAnswer] = useState<AnswerMap>(() => {
     //即使form还在fetch，id也是有效的；同时kvGet为同步函数
     const cached = kvGet(answerStoreKey) ?? '{}';
-    console.log('using cached answer:', JSON.parse(cached));
     return JSON.parse(cached) as AnswerMap;
   });
   const answerMapRef = useRef(answer);
   function setAnswer(newAnswer: AnswerMap) {
-    console.log('set answer', newAnswer);
     answerMapRef.current = newAnswer;
     _setAnswer(newAnswer);
+    // 仅在答案变化时保存，避免空白标签页覆盖其他标签页新上传的附件。
+    kvSet(answerStoreKey, JSON.stringify(newAnswer));
   }
-  useEffect(() => {
-    function saveCurrentAnswer() {
-      kvSet(answerStoreKey, JSON.stringify(answerMapRef.current));
-    }
-    window.addEventListener('unload', saveCurrentAnswer);
-    const timer = setInterval(() => {}, 3000); //每3s保存一次，同时unload时也会保存(不询问是否退出)
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('unload', saveCurrentAnswer);
-    };
-  }, [answerStoreKey]);
 
   //保存html元素引用便于错误定位
   type RefMap = Record<string, React.RefObject<HTMLDivElement>>;
@@ -206,16 +198,27 @@ export default function ApplyForm() {
                     <Form
                       layout="vertical"
                       onFinish={async (v) => {
+                        if (uploads) {
+                          message.info('请等待附件上传完成');
+                          return;
+                        }
                         const choiceDepartQuestion = children.first((g) => g.children.first((q) => q.type === 'choice-depart' && q));
-                        const intentDeparts = choiceDepartQuestion ? (answer[choiceDepartQuestion.id] as string[]).map((id) => num(id)) : [];
+                        const intentDeparts = choiceDepartQuestion ? ((answer[choiceDepartQuestion.id] as string[]) ?? []).map((id) => num(id)) : [];
                         const failedQues = revealGroups.first((rg) => rg.children.first((q) => (validate(q, answer[q.id]) ? false : q)));
                         if (failedQues) {
                           const quesEle = refMap[failedQues.id]?.current!;
                           quesEle.scrollIntoView();
-                          message.error('请填写所有必填项');
+                          message.error(failedQues.type === 'attachment' ? '请上传必填附件' : '请填写所有必填项');
                           return;
                         }
-                        const { code } = await saveResult(formId, { phone }, intentDeparts, answer);
+                        const submitted = { ...answer };
+                        const visible = new Set(revealGroups.map((group) => group.id));
+                        for (const group of children) {
+                          for (const q of group.children) {
+                            if (q.type === 'attachment' && (!visible.has(group.id) || !isAttachment(submitted[q.id]))) delete submitted[q.id];
+                          }
+                        }
+                        const { code } = await saveResult(formId, { phone }, intentDeparts, submitted);
                         if (!code) setCompleted(true);
                       }}
                     >
@@ -239,9 +242,11 @@ export default function ApplyForm() {
                                 ref={refMap[ques.id]}
                                 question={ques}
                                 key={ques.id}
-                                value={answer[ques.id] as ValueOf<typeof ques>}
+                                value={answer[ques.id] as AnswerValue}
+                                formId={formId}
+                                onUploading={(delta) => setUploads((count) => count + delta)}
                                 onChange={(v) => {
-                                  const newAnswer = { ...answer, [ques.id]: v };
+                                  const newAnswer = { ...answerMapRef.current, [ques.id]: v };
                                   setAnswer(newAnswer);
                                   if (ques.type === 'choice' || ques.type === 'choice-depart') setRevealGroups(calcRevealGroups(children, newAnswer));
                                 }}
@@ -251,7 +256,7 @@ export default function ApplyForm() {
                           </Flex>
                         );
                       })}
-                      <Button type="primary" htmlType="submit">
+                      <Button type="primary" htmlType="submit" disabled={uploads > 0}>
                         提交
                       </Button>
                     </Form>

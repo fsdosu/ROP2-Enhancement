@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"errors"
 	"rop2-api/model"
 	"rop2-api/utils"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,10 +18,12 @@ func interviewInit(routerGroup *gin.RouterGroup) {
 	interviewGroup.GET("", listInterviews)
 	interviewGroup.GET("/detail", getInterviewDetail)
 	interviewGroup.POST("/add", RequireLevel(model.Maintainer), addInterview)
+	interviewGroup.POST("/edit", RequireLevel(model.Maintainer), editInterview)
 	interviewGroup.POST("/delete", RequireLevel(model.Maintainer), deleteInterview)
 	interviewGroup.POST("/freeze", RequireLevel(model.Maintainer), freezeInterview)
 
 	interviewGroup.GET("/schedule", getInterviewScheduledIds)
+	interviewGroup.POST("/schedule/note", RequireLevel(model.Maintainer), updateScheduleNote)
 	//管理员删除/添加面试报名信息。不受冻结/满人限制
 	interviewGroup.POST("/schedule/delete", RequireLevel(model.Maintainer), deleteInterviewSchedule)
 	interviewGroup.POST("/schedule/add", RequireLevel(model.Maintainer), addInterviewSchedule)
@@ -116,6 +120,57 @@ func addInterview(ctx *gin.Context) {
 	})
 }
 
+func editInterview(ctx *gin.Context) {
+	var arg struct {
+		Id       uint32    `json:"id" binding:"required"`
+		Depart   uint32    `json:"depart" binding:"required"`
+		Capacity int32     `json:"capacity"`
+		Location string    `json:"location"`
+		StartAt  time.Time `json:"startAt" binding:"required"`
+		EndAt    time.Time `json:"endAt" binding:"required"`
+		Comment  *string   `json:"comment"`
+	}
+	if ctx.ShouldBindJSON(&arg) != nil {
+		ctx.AbortWithStatusJSON(utils.MessageBindFail())
+		return
+	}
+	admin := ctx.MustGet("identity").(AdminIdentity)
+	if ok, _ := checkInterviewOwner(admin, arg.Id); !ok {
+		ctx.AbortWithStatusJSON(utils.MessageNotFound())
+		return
+	}
+	if dep := model.GetDepart(arg.Depart); dep == nil || dep.Owner != admin.At {
+		ctx.AbortWithStatusJSON(utils.Message("请选择本组织的部门", 400, 42))
+		return
+	}
+	if arg.EndAt.Before(arg.StartAt) {
+		ctx.AbortWithStatusJSON(utils.Message("结束时间不能早于开始时间", 400, 43))
+		return
+	}
+	if arg.Capacity < 1 || arg.Capacity > 100 {
+		ctx.AbortWithStatusJSON(utils.Message("容量必须为 1 到 100 之间的整数", 400, 44))
+		return
+	}
+	arg.Location = strings.TrimSpace(arg.Location)
+	if arg.Location == "" || utf8.RuneCountInString(arg.Location) > 50 {
+		ctx.AbortWithStatusJSON(utils.Message("地点不能为空且不能超过 50 字", 400, 45))
+		return
+	}
+	if arg.Comment != nil && len(*arg.Comment) > 65535 {
+		ctx.AbortWithStatusJSON(utils.Message("面试备注过长", 400, 46))
+		return
+	}
+	err := model.EditInterview(arg.Id, arg.Depart, arg.Capacity, arg.Location, arg.StartAt, arg.EndAt, arg.Comment)
+	switch {
+	case err == nil:
+		ctx.PureJSON(utils.Success())
+	case errors.Is(err, model.ErrCapacityTooSmall), errors.Is(err, model.ErrBookedDepartment):
+		ctx.AbortWithStatusJSON(utils.Message(err.Error(), 400, 47))
+	default:
+		ctx.AbortWithStatusJSON(utils.MessageInternalError())
+	}
+}
+
 func deleteInterview(ctx *gin.Context) {
 	id := ctx.MustGet("identity").(AdminIdentity)
 	type Arg struct {
@@ -162,7 +217,8 @@ func freezeInterview(ctx *gin.Context) {
 func getInterviewScheduledIds(ctx *gin.Context) {
 	id := ctx.MustGet("identity").(AdminIdentity)
 	type Arg struct {
-		Id uint32 `form:"id" binding:"required"`
+		Id        uint32 `form:"id" binding:"required"`
+		WithNotes bool   `form:"withNotes"`
 	}
 	arg := &Arg{}
 	if ctx.ShouldBindQuery(arg) != nil {
@@ -176,7 +232,43 @@ func getInterviewScheduledIds(ctx *gin.Context) {
 		return
 	}
 
-	ctx.PureJSON(200, model.GetScheduledIds(interviewId))
+	if !arg.WithNotes {
+		ctx.PureJSON(200, model.GetScheduledIds(interviewId))
+		return
+	}
+	schedules, err := model.GetScheduleNotes(interviewId)
+	if err != nil {
+		ctx.AbortWithStatusJSON(utils.MessageInternalError())
+		return
+	}
+	ctx.PureJSON(200, gin.H{"schedules": schedules, "canEdit": id.Level >= model.Maintainer})
+}
+
+func updateScheduleNote(ctx *gin.Context) {
+	var arg struct {
+		Id         uint32  `json:"id" binding:"required"`
+		ScheduleId uint32  `json:"scheduleId" binding:"required"`
+		Note       *string `json:"note" binding:"required,max=16000"` // 允许传空字符串清空
+	}
+	if ctx.ShouldBindJSON(&arg) != nil {
+		ctx.AbortWithStatusJSON(utils.MessageBindFail())
+		return
+	}
+	id := ctx.MustGet("identity").(AdminIdentity)
+	if qualified, _ := checkInterviewOwner(id, arg.Id); !qualified {
+		ctx.AbortWithStatusJSON(utils.MessageNotFound())
+		return
+	}
+	found, err := model.UpdateScheduleNote(arg.Id, arg.ScheduleId, *arg.Note)
+	if err != nil {
+		ctx.AbortWithStatusJSON(utils.MessageInternalError())
+		return
+	}
+	if !found {
+		ctx.AbortWithStatusJSON(utils.MessageNotFound())
+		return
+	}
+	ctx.PureJSON(utils.Success())
 }
 
 // 管理员删除面试报名信息
@@ -236,13 +328,14 @@ func addInterviewSchedule(ctx *gin.Context) {
 		return
 	}
 
-	// 如果此部门&阶段已有面试安排，删除之
-	existantSchedule := model.GetInterviewByIntent(interviewInst.Form, zjuId, interviewInst.Depart, interviewInst.Step)
-	if existantSchedule != nil {
-		model.DeleteInterviewSchedule(existantSchedule.Id, zjuId)
+	previous := model.GetInterviewByIntent(interviewInst.Form, zjuId, interviewInst.Depart, interviewInst.Step)
+	if err := model.AssignInterviewSchedule(*interviewInst, previous, zjuId); err != nil {
+		if errors.Is(err, model.ErrInterviewChanged) {
+			ctx.AbortWithStatusJSON(utils.Message(err.Error(), 409, 42))
+		} else {
+			ctx.AbortWithStatusJSON(utils.MessageInternalError())
+		}
+		return
 	}
-
-	// 无视面试时间&冻结&容量，添加面试安排
-	model.AddInterviewSchedule(model.DefaultDb(), interviewId, zjuId)
 	ctx.PureJSON(utils.Success())
 }

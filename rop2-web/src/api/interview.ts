@@ -2,28 +2,21 @@
 
 import { Dayjs } from 'dayjs';
 import { StepType } from '../console/result/ResultOverview';
-import { pkgPost } from './core';
+import { pkgPost, postApi } from './core';
 
-export function addInterview(
-  formId: number,
-  depart: number,
-  step: StepType,
-  capacity: number,
-  location: string,
-  startAt: Dayjs,
-  endAt: Dayjs,
-  comment?: string
-) {
-  return pkgPost('/interview/add', {
-    formId,
-    depart,
-    step,
-    capacity,
-    location,
-    startAt,
-    endAt,
-    comment,
-  });
+type InterviewFields = {
+  depart: number;
+  capacity: number;
+  location: string;
+  startAt: Dayjs;
+  endAt: Dayjs;
+  comment?: string;
+};
+
+export async function saveInterview(target: { id: number } | { formId: number; step: StepType }, fields: InterviewFields) {
+  const response = await postApi('id' in target ? '/interview/edit' : '/interview/add', { ...target, ...fields });
+  const result = await response.json();
+  if (!response.ok || result.code !== 0) throw new Error(result.message || '保存面试失败');
 }
 
 export function freezeInterview(interviewId: number) {

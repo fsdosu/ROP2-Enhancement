@@ -1,10 +1,9 @@
 import { Alert, Button, Card, Checkbox, Dropdown, Flex, message, Segmented, Space, Table, Typography } from 'antd';
 import { debounce, numSC, useStoredState } from '../../utils';
-import { useState } from 'react';
-import { useForm } from '../shared/useForm';
+import { useEffect, useMemo, useState } from 'react';
+import { useForm, useFormId } from '../shared/useForm';
 import DisabledContext from 'antd/es/config-provider/DisabledContext';
 import Search from '../shared/Search';
-import { useData } from '../../api/useData';
 import { ResultDetail, setIntents } from '../../api/result';
 import { showDrawer, showModal } from '../../shared/LightComponent';
 import ResultDisplay, { formatAnswer, formatQuestionTitle } from '../shared/ResultDisplay';
@@ -31,7 +30,7 @@ export function getStepLabel(n: number): string {
   };
   return stepLabels[n] ?? `阶段${numSC(n)}`;
 }
-function getNextStep(n: number): number {
+export function getNextStep(n: number): number {
   if (n < 0) return n;
   if (n >= 2) return accepted;
   return n + 1;
@@ -46,6 +45,11 @@ export function getStepColor(n: number): string {
 export type Person = { name: string; zjuId: string; phone: string };
 const pageSizeOptions = [10, 50, 500];
 export default function ResultOverview() {
+  const formId = useFormId();
+  return <CandidateList key={formId} />;
+}
+
+function CandidateList() {
   const [offset, setOffset] = useState(0);
   //把指定的函数包装成一个新函数，调用时会重置offset和selectedKeys
   function withResetOffset<F extends (...args: any[]) => any>(f: F): F {
@@ -55,15 +59,7 @@ export default function ResultOverview() {
       return f(...arguments);
     } as any;
   }
-  const [
-    filterDeparts,
-    setFilterDeparts,
-    {
-      departs,
-      org: { defaultDepart, name: orgName },
-    },
-    orgInfoLoading,
-  ] = useFilterDeparts(withResetOffset(() => {}));
+  const [filterDeparts, setFilterDeparts, { departs }, orgInfoLoading] = useFilterDeparts(withResetOffset(() => {}));
 
   //使用表单的问题来生成简历
   const [form] = useForm();
@@ -82,35 +78,53 @@ export default function ResultOverview() {
   } & Person;
   type IntentList = {
     intents: IntentOutline[];
-    count: number;
+    stepCounts: Record<number, number>;
     filteredCount: number;
   };
-  const [intentList, loading, reload] = useData<IntentList>(
-    '/result/intents',
-    async (resp) => {
-      return await resp.json();
-    },
-    { intents: [], count: 0, filteredCount: 0 },
-    {
-      offset,
-      limit,
-      filter,
-      depart: filterDeparts.join(','),
-      formId: form.id,
-      step,
-    },
-    [offset, limit, filter, filterDeparts, form.id, step],
-    defaultDepart > 0
+  const depart = filterDeparts.join(',');
+  const params = useMemo(
+    () => ({ offset, limit, filter, depart, formId: form.id, step }),
+    [offset, limit, filter, depart, form.id, step]
   );
-  const { intents, count, filteredCount } = intentList;
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{ params: typeof params; revision: number; list: IntentList | null }>();
+  const canQuery = form.id > 0 && !!depart && !orgInfoLoading;
+  useEffect(() => {
+    if (!canQuery) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load() {
+      const response = await getApi('/result/intents', params, { signal });
+      if (!response.ok) throw new Error('候选人列表加载失败');
+      const list: IntentList = await response.json();
+      if (signal.aborted) return;
+      setResult({ params, revision, list });
+      // 移走最后一页的全部志愿时，回到仍有数据的最后一页。
+      if (params.offset > 0 && params.offset >= list.filteredCount) {
+        setOffset(Math.floor(Math.max(0, list.filteredCount - 1) / params.limit) * params.limit);
+      }
+    }
+    load().catch(() => {
+      if (signal.aborted) return;
+      setResult({ params, revision, list: null });
+      message.error('候选人列表加载失败，请重试');
+    });
+    return () => controller.abort();
+  }, [canQuery, params, revision]);
+
+  // 同一部门范围内，切换阶段、分页和搜索时可以继续使用全部阶段的总数。
+  const stepCounts = canQuery && result?.params.depart === depart ? result.list?.stepCounts : undefined;
+  const page = canQuery && result?.params === params ? result.list : undefined;
+  const loading = canQuery && (page === undefined || result?.revision !== revision);
+  const intents = page?.intents ?? [];
+  const filteredCount = page?.filteredCount ?? 0;
+  const count = stepCounts?.[step] ?? 0;
 
   const [selectedKeys, setSelectedKeys] = useState<number[]>([]);
-  async function setIntentsStep(intentIds: number[], step: StepType): Promise<string | undefined> {
-    console.log('setIntentsStep', intentIds, step);
+  async function setIntentsStep(intentIds: number[], step: StepType) {
     setSelectedKeys([]);
-    const msg = (await setIntents(form.id, intentIds, step)).message;
-    reload(intentList);
-    return msg;
+    const { code } = await setIntents(form.id, intentIds, step);
+    if (!code) setRevision((value) => value + 1);
   }
 
   return (
@@ -122,16 +136,10 @@ export default function ResultOverview() {
           defaultValue={0}
           value={step}
           onChange={setStep}
-          options={validSteps.map((n) => {
-            return {
-              label: (
-                <>
-                  {getStepLabel(n)} {n === step ? `(${count})` : null}
-                </>
-              ),
-              value: n,
-            };
-          })}
+          options={validSteps.map((n) => ({
+            label: `${getStepLabel(n)} (${stepCounts?.[n] ?? 0})`,
+            value: n,
+          }))}
         />
         {/* <Radio.Group defaultValue='pend'>
         <Radio value='instance'>操作立即生效</Radio>

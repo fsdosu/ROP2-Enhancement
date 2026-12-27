@@ -43,6 +43,8 @@ func main() {
 
 	rootRouter := &server.RouterGroup
 
+	// 文件流独立限流，不交给会完整读取并记录请求体的 logContext。
+	handler.InitAttachments(rootRouter)
 	handler.Init(rootRouter)
 
 	server.Run(utils.Cfg.Addr)

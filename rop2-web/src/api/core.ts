@@ -40,6 +40,10 @@ export async function getApi(pathname: `/${string}`, params: Record<string, any>
   });
 }
 
+export function postMultipart(pathname: `/${string}`, body: FormData, signal: AbortSignal) {
+  return innerFetch(getApiUrl(pathname), { method: 'POST', body, signal });
+}
+
 export async function postApi(pathname: `/${string}`, body: Record<string, any>, fetchConfig: RequestInit = {}): Promise<Response> {
   return await innerFetch(getApiUrl(pathname), {
     method: 'POST',

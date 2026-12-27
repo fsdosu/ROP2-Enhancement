@@ -47,7 +47,12 @@ func listIntents(ctx *gin.Context) {
 		departIds[i] = uint32(parsedUint)
 	}
 
-	ctx.PureJSON(200, model.ListIntents(formId, departIds, arg.Step, arg.Offset, arg.Limit, arg.Filter))
+	list, err := model.ListIntents(formId, departIds, arg.Step, arg.Offset, arg.Limit, arg.Filter)
+	if err != nil {
+		ctx.AbortWithStatusJSON(utils.MessageInternalError())
+		return
+	}
+	ctx.PureJSON(200, list)
 }
 
 // 获取候选人的详细答卷，一次性获取多个并返回数组
@@ -93,6 +98,9 @@ func setIntents(ctx *gin.Context) {
 		return
 	}
 
-	model.SetIntents(arg.FormId, arg.IntentIds, arg.Step)
+	if err := model.SetIntents(arg.FormId, arg.IntentIds, arg.Step); err != nil {
+		ctx.AbortWithStatusJSON(utils.MessageInternalError())
+		return
+	}
 	ctx.PureJSON(utils.Success())
 }

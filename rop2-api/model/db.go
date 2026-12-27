@@ -50,7 +50,7 @@ func migrate() {
 		AutoMigrate(
 			&Org{}, &Depart{}, &Admin{},
 			&Template{}, &Stage{},
-			&Form{}, &Person{}, &Intent{}, &Result{},
+			&Form{}, &Person{}, &Intent{}, &Result{}, &Attachment{},
 			&Interview{}, &InterviewSchedule{},
 			&Log{},
 		)

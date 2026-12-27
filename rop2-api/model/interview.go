@@ -1,6 +1,13 @@
 package model
 
-import "time"
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
 
 type InterviewStatus int8
 
@@ -88,6 +95,46 @@ func AddInterview(formId, depart uint32, step StepType, capacity int32, location
 	}
 	db.Create(&obj)
 	return obj.Id
+}
+
+var (
+	ErrCapacityTooSmall = errors.New("容量不能小于当前已报名人数")
+	ErrBookedDepartment = errors.New("已有候选人报名，不能修改面试部门")
+	ErrInterviewChanged = errors.New("面试部门已更改，请刷新后重试")
+)
+
+// 编辑与报名先锁定同一个场次，再核对最新容量和报名人数。
+func lockInterview(tx *gorm.DB, id uint32) (Interview, error) {
+	var iv Interview
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&iv, id).Error
+	return iv, err
+}
+
+func EditInterview(id, depart uint32, capacity int32, location string, startAt, endAt time.Time, comment *string) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		iv, err := lockInterview(tx, id)
+		if err != nil {
+			return err
+		}
+		var booked int64
+		if err := tx.Model(&InterviewSchedule{}).Where("interview = ?", id).Count(&booked).Error; err != nil {
+			return err
+		}
+		if int64(capacity) < booked {
+			return fmt.Errorf("%w（已报名 %d 人）", ErrCapacityTooSmall, booked)
+		}
+		if booked > 0 && depart != iv.Depart {
+			return ErrBookedDepartment
+		}
+		fields := map[string]any{
+			"depart": depart, "capacity": capacity, "location": location,
+			"start_at": startAt, "end_at": endAt,
+		}
+		if comment != nil {
+			fields["comment"] = *comment
+		}
+		return tx.Model(&iv).Updates(fields).Error
+	})
 }
 
 func DeleteInterview(id uint32) error {

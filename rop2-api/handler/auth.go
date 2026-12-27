@@ -191,6 +191,9 @@ func RequireAdminWithRefresh(allowRefresh bool) gin.HandlerFunc {
 	preFunc := RequireLoginWithRefresh(allowRefresh)
 	return func(ctx *gin.Context) {
 		preFunc(ctx) //先解析为AdminIdentity
+		if ctx.IsAborted() {
+			return
+		}
 
 		iden := ctx.MustGet("identity").(AdminIdentity)
 		if iden.At <= 0 || iden.Nickname == "" || iden.Level <= model.Null {

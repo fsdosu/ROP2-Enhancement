@@ -20,12 +20,23 @@ type Result struct {
 
 // 注意：重新提交答卷/被管理员重置“已填表”状态，都不会影响已报名的面试
 // 即：即使不在对应阶段，候选人可能仍然在某场面试的名单中(类似面试后被拒绝，但仍然在原来的面试名单中)
-func SaveFullResult(formId uint32, zjuId PersonId, phone string, content string, intentDeparts []uint32) error {
-	//开事务，保证一致性
-	return db.Transaction(func(tx *gorm.DB) error {
+func SaveFullResult(form *Form, zjuId PersonId, phone string, content string, intentDeparts []uint32) error {
+	formId := form.Id
+	answers, err := attachmentAnswers(form.Children, content)
+	if err != nil {
+		return err
+	}
+	var obsolete []string
+	err = db.Transaction(func(tx *gorm.DB) error {
 		//更新个人信息。person表中一定存在对应的学号(登录时创建)
 		if err := tx.Model(&Person{}).Where("zju_id = ?", zjuId).Update("Phone", phone).Error; err != nil {
 			return err
+		}
+
+		var commitErr error
+		obsolete, commitErr = commitAttachments(tx, formId, zjuId, answers)
+		if commitErr != nil {
+			return commitErr
 		}
 
 		//更新答卷
@@ -83,6 +94,12 @@ func SaveFullResult(formId uint32, zjuId PersonId, phone string, content string,
 		}
 		return nil
 	})
+	if err == nil {
+		for _, id := range obsolete {
+			removeAttachment(id)
+		}
+	}
+	return err
 }
 
 type ResultDetail struct {

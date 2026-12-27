@@ -32,6 +32,12 @@ function QuestionEditor({
           value={question.type}
           defaultValue={question.type}
           onChange={(v) => {
+            if (v === 'attachment') {
+              const { id, optional } = question;
+              const { title, desc } = question as CustomQuestion;
+              onChange({ id, type: 'attachment', optional, desc, title: !title || title === '新问题' ? '附件上传' : title });
+              return;
+            }
             const newObj = { ...question, type: v };
             if (newObj.type === 'choice') {
               (newObj as any).choices = { 选项1: null, 选项2: null, 选项3: null };
@@ -67,6 +73,7 @@ function QuestionEditor({
                 label: '选择题',
                 value: 'choice',
               },
+              { label: '附件上传', value: 'attachment' },
             ] satisfies {
               label: string;
               value: ValidQuestion['type'];
@@ -124,6 +131,8 @@ function QuestionEditor({
                 </Flex>
               </>
             );
+          case 'attachment':
+            return <CustomQuestionCommonEditor question={question} onChange={onChange} />;
           case 'text':
             return (
               <>

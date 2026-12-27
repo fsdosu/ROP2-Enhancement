@@ -12,4 +12,5 @@ export function downloadBlob(blob: Blob, download: string) {
   document.body.appendChild(eleA);
   eleA.click();
   eleA.remove();
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }

@@ -41,7 +41,7 @@ function IntentStatus({
   showAll?: boolean;
   setShowAll?: (showAll: boolean) => void;
 }) {
-  const [ivs, ivsLoading, reloadIvs] = useData<Interview | Interview[]>(
+  const [ivs, , reloadIvs] = useData<Interview | Interview[] | null>(
     '/applicant/interview/list',
     async (resp) => {
       const rs = await resp.json();
@@ -51,11 +51,32 @@ function IntentStatus({
       if (Array.isArray(rs)) return rs.map((iv) => parseTimeInObj(iv)) as Interview[];
       else return parseTimeInObj(rs) as Interview;
     },
-    [],
+    null,
     { formId, departId: intent.depart },
-    [formId, intent.depart]
+    [formId, intent.depart, intent.step]
   );
-  if (ivsLoading) return <Skeleton loading active />;
+
+  // 同浏览器的管理页保存后立即刷新，其他设备在切回页面时或定期同步。
+  useEffect(() => {
+    if (!stepsWithInterview.some((step) => step === intent.step)) return;
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('rop-interviews') : null;
+    if (channel)
+      channel.onmessage = (event) => {
+        if (event.data === formId) reloadIvs();
+      };
+    const refresh = () => {
+      if (!document.hidden) reloadIvs();
+    };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+      channel?.close();
+    };
+  }, [formId, intent.step, reloadIvs]);
+
+  if (ivs === null) return <Skeleton loading active />;
   return (
     <Flex vertical>
       <Descriptions
@@ -83,6 +104,7 @@ function IntentStatus({
               <Typography.Text>您已经在此阶段报名面试。(ID: {ivs.id})</Typography.Text>
               <Typography.Text>面试时间：{formatPeriod(ivs.startAt, ivs.endAt)}</Typography.Text>
               <Typography.Text>面试地点：{ivs.location}</Typography.Text>
+              {ivs.comment && <Typography.Text>备注：{ivs.comment}</Typography.Text>}
             </Flex>
           );
         else {
@@ -93,7 +115,7 @@ function IntentStatus({
             <Flex vertical gap="small">
               <Typography.Text>
                 {availableIvs.length
-                  ? '管理员已安排以下面试，请您报名一场。如无合适的面试场次，请联系管理员。'
+                  ? '纳新负责人已安排以下面试，请您选择一个场次报名。如无合适的面试场次，请联系纳新负责人。'
                   : '目前暂无可报名的面试。请等待后续新面试场次安排，或联系管理员了解详情。'}
               </Typography.Text>
               <Checkbox checked={showAll} onChange={({ target: { checked: v } }) => setShowAll?.(v)}>

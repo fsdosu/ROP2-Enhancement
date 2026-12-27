@@ -1,4 +1,7 @@
-import { Descriptions } from 'antd';
+import { Button, Descriptions } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
+import { message } from '../../App';
+import { downloadAttachment, isAttachment } from '../../api/attachment';
 import { useData } from '../../api/useData';
 import { FormDetail, QuestionGroup, ValidQuestion } from './useForm';
 import { num } from '../../utils';
@@ -7,7 +10,6 @@ import { Depart } from './useOrg';
 import { ResultDetail } from '../../api/result';
 import { useMemo } from 'react';
 import { calcRevealGroups } from '../../apply/ApplyForm';
-import React, { useEffect, useState } from 'react';
 
 /**将问题标题按 `[问题组名] 问题` 格式化 */
 export function formatQuestionTitle(group: QuestionGroup, question: ValidQuestion): string {
@@ -16,7 +18,10 @@ export function formatQuestionTitle(group: QuestionGroup, question: ValidQuestio
 /**将部门选择等题目的id答案转换为人类可读字符串 */
 export function formatAnswer(question: ValidQuestion, answer: unknown, departs: Depart[], defaultValue = ''): string {
   if (answer === undefined || answer === null || answer === '') return defaultValue;
-  else if (question.type === 'choice-depart')
+  else if (question.type === 'attachment') {
+    if (!isAttachment(answer)) return defaultValue;
+    return /^\s*[=+@-]/.test(answer.name) ? "'" + answer.name : answer.name;
+  } else if (question.type === 'choice-depart')
     return (answer as string[])
       .map((v, i) => {
         const answerId = num(v, NaN);
@@ -25,22 +30,14 @@ export function formatAnswer(question: ValidQuestion, answer: unknown, departs: 
       .join('\n');
   else return String(answer);
 }
-export default function ResultDisplay({
-  form,
-  zjuId,
-  departs,
-  onDataLoaded,
-}: {
-  form: FormDetail;
-  zjuId: string;
-  departs: Depart[];
-  onDataLoaded?: (data: { name: string; phone: string; zjuId: string }) => void;
-}) {
+type ResultProps = { form: FormDetail; departs: Depart[] };
+
+export default function ResultDisplay({ form, zjuId, departs }: ResultProps & { zjuId: string }) {
   const formId = form.id;
   const defaultResult: ResultDetail = { content: {}, name: '加载中', phone: '', zjuId };
   // GET /result API
   // 提供formId和target两个参数，target为以,分隔的学号列表
-  const [[{ content, name, phone }]] = useData<ResultDetail[]>(
+  const [[result = defaultResult]] = useData<ResultDetail[]>(
     '/result',
     async (resp) => {
       const result = await resp.json();
@@ -52,12 +49,12 @@ export default function ResultDisplay({
     { formId, target: zjuId },
     [formId, zjuId]
   );
+  return <ResultContent form={form} departs={departs} result={result} />;
+}
+
+export function ResultContent({ form, departs, result }: ResultProps & { result: ResultDetail }) {
+  const { content, name, phone, zjuId } = result;
   const displayedGroups = useMemo(() => calcRevealGroups(form.children, content), [form, content]);
-  useEffect(() => {
-    if (onDataLoaded) {
-      onDataLoaded({ name, phone, zjuId });
-    }
-  }, [name, phone, zjuId, onDataLoaded]);
   return (
     <div>
       <Descriptions
@@ -79,7 +76,19 @@ export default function ResultDisplay({
                 const renderAnswer = formatAnswer(ques, rawAnswer, departs, '(未填写)');
                 return {
                   label: formatQuestionTitle(group, ques),
-                  children: <span style={{ whiteSpace: 'pre-wrap' }}>{renderAnswer}</span>,
+                  children:
+                    ques.type === 'attachment' && isAttachment(rawAnswer) ? (
+                      <Button
+                        type="link"
+                        icon={<DownloadOutlined />}
+                        style={{ whiteSpace: 'normal', height: 'auto', padding: 0, overflowWrap: 'anywhere' }}
+                        onClick={() => downloadAttachment(rawAnswer).catch(() => message.error('附件下载失败，请确认权限或刷新后重试'))}
+                      >
+                        {rawAnswer.name}
+                      </Button>
+                    ) : (
+                      <span style={{ whiteSpace: 'pre-wrap' }}>{renderAnswer}</span>
+                    ),
                   span: isShort(renderAnswer) && isShort(getTitle(ques)) ? 6 : 12,
                 };
               })

@@ -119,7 +119,11 @@ func saveForm(ctx *gin.Context) {
 		ctx.AbortWithStatusJSON(utils.Message("手机号格式无效", 500, 11))
 		return
 	}
-	if err := model.SaveFullResult(formId, zjuId, arg.Phone, arg.Content, intentDeparts); err != nil {
+	if err := model.SaveFullResult(form, zjuId, arg.Phone, arg.Content, intentDeparts); err != nil {
+		if err == model.ErrInvalidAttachment || err == model.ErrRequiredAttachment {
+			ctx.AbortWithStatusJSON(utils.Message(err.Error(), 400, 12))
+			return
+		}
 		ctx.AbortWithStatusJSON(utils.Message("问卷提交失败", 500, 11))
 		return
 	}

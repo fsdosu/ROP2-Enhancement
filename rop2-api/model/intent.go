@@ -55,55 +55,51 @@ type IntentOutline struct {
 	InterviewTime *time.Time `json:"interviewTime"`
 }
 type IntentList struct {
-	Intents       []IntentOutline `json:"intents"`
-	Count         int64           `json:"count"`
-	FilteredCount int64           `json:"filteredCount"`
+	Intents       []IntentOutline    `json:"intents"`
+	Count         int64              `json:"count"`
+	FilteredCount int64              `json:"filteredCount"`
+	StepCounts    map[StepType]int64 `json:"stepCounts"`
 }
 
-func ListIntents(formId uint32, departs []uint32, step StepType, offset, limit int, filter string) IntentList {
-	var count int64 //在指定部门、阶段的总志愿数
-	db.Table("intents").
-		Joins("INNER JOIN people ON intents.zju_id = people.zju_id").
-		Where("intents.form = ?", formId).
-		Where("intents.depart IN ?", departs).
-		Where("intents.step = ?", step).
-		Count(&count)
+func ListIntents(formId uint32, departs []uint32, step StepType, offset, limit int, filter string) (IntentList, error) {
+	list := IntentList{Intents: make([]IntentOutline, 0), StepCounts: make(map[StepType]int64)}
+	// 在同一事务中读取阶段统计和当前页，避免期间有志愿被移到其他阶段。
+	err := db.Transaction(func(tx *gorm.DB) error {
+		base := tx.Table("intents").
+			Joins("INNER JOIN people ON intents.zju_id = people.zju_id").
+			Where("intents.form = ? AND intents.depart IN ?", formId, departs).
+			Session(&gorm.Session{})
 
-	if filter == "" {
-		filter = "^" //匹配所有
-	}
+		// 与列表的“共 X 项”一致，按部门志愿计数，不受搜索和分页影响。
+		var counts []struct {
+			Step  StepType
+			Total int64
+		}
+		if err := base.Select("intents.step, COUNT(*) AS total").Group("intents.step").Scan(&counts).Error; err != nil {
+			return err
+		}
+		for _, row := range counts {
+			list.StepCounts[row.Step] = row.Total
+		}
+		list.Count = list.StepCounts[step]
+		list.FilteredCount = list.Count
+		current := base.Where("intents.step = ?", step)
+		if filter != "" {
+			current = current.Where("people.name REGEXP ? OR people.zju_id REGEXP ? OR people.phone REGEXP ?", filter, filter, filter)
+			if err := current.Session(&gorm.Session{}).Count(&list.FilteredCount).Error; err != nil {
+				return err
+			}
+		}
 
-	intents := make([]IntentOutline, 0)
-	db.
-		Table("intents").
-		Select("people.name, people.zju_id, people.phone, intents.order, intents.depart, intents.id, scheduled_interviews.start_at as InterviewTime").
-		//查询每个志愿 候选人的姓名、学号、手机号信息
-		//此处INNER JOIN确保intents和people表都有zju_id对应的信息
-		Joins("INNER JOIN people ON intents.zju_id = people.zju_id").
-		//根据志愿信息查询报名过的面试
-		//先把interview_schedules和interviews两表INNER JOIN生成派生表scheduled_interviews(确保可在派生表中直接查询面试的form、depart、step等信息)
-		//然后把intents和scheduled_interviews两表LEFT JOIN，并限制派生表中的zju_id、form、depart、step与intents中对应
-		Joins("LEFT JOIN (SELECT interview_schedules.interview, interview_schedules.zju_id, interviews.* from interview_schedules INNER JOIN interviews ON interview_schedules.interview = interviews.id) `scheduled_interviews` ON scheduled_interviews.zju_id = intents.zju_id AND scheduled_interviews.form = intents.form AND scheduled_interviews.depart = intents.depart AND scheduled_interviews.step = intents.step").
-		Where("intents.form = ?", formId).
-		Where("intents.depart IN ?", departs).
-		Where("intents.step = ?", step).
-		Where("people.name REGEXP ? OR people.zju_id REGEXP ? OR people.phone REGEXP ?", filter, filter, filter).
-		Order("intents.create_at ASC, intents.order ASC"). //先按志愿生成时间升序，再按志愿序号升序
-		Offset(offset).Limit(limit).
-		Scan(&intents)
-
-	var filteredCount int64 //在指定部门、阶段+filter过滤后的志愿数，实际上就是上方的查询改为count，不带order/offset/limit
-	//据称mysql会优化此类连续查询，不建议使用特殊常量等方法获取count
-	db.
-		Table("intents").
-		Joins("INNER JOIN people ON intents.zju_id = people.zju_id").
-		Where("intents.form = ?", formId).
-		Where("intents.depart IN ?", departs).
-		Where("intents.step = ?", step).
-		Where("people.name REGEXP ? OR people.zju_id REGEXP ? OR people.phone REGEXP ?", filter, filter, filter).
-		Count(&filteredCount)
-
-	return IntentList{Intents: intents, Count: count, FilteredCount: filteredCount}
+		// 只为当前页附加与志愿的表单、部门和阶段对应的面试时间。
+		return current.
+			Select("people.name, people.zju_id, people.phone, intents.order, intents.depart, intents.id, scheduled_interviews.start_at as InterviewTime").
+			Joins("LEFT JOIN (SELECT interview_schedules.interview, interview_schedules.zju_id, interviews.* from interview_schedules INNER JOIN interviews ON interview_schedules.interview = interviews.id) `scheduled_interviews` ON scheduled_interviews.zju_id = intents.zju_id AND scheduled_interviews.form = intents.form AND scheduled_interviews.depart = intents.depart AND scheduled_interviews.step = intents.step").
+			Order("intents.create_at ASC, intents.order ASC, intents.id ASC").
+			Offset(offset).Limit(limit).
+			Scan(&list.Intents).Error
+	})
+	return list, err
 }
 
 func SetIntents(formId uint32, intentIds []uint32, step StepType) error {

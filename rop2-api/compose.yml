@@ -4,6 +4,8 @@ services:
   go-server:
     build: .
     restart: unless-stopped
+    volumes:
+      - rop2_uploads:/app/uploads
     ports:
       # 2231为宿主机实际暴露端口
       - "2231:8080"
@@ -32,3 +34,4 @@ services:
 
 volumes:
   rop2_db:
+  rop2_uploads:

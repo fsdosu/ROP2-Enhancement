@@ -6,7 +6,7 @@ import { OrderedChoices } from '../../shared/FormQuestion';
 import { createContext, useContext } from 'react';
 
 export type Id = number;
-type QuestionType = 'name' | 'zjuid' | 'phone' | 'choice-depart' | 'text' | 'choice';
+type QuestionType = 'name' | 'zjuid' | 'phone' | 'choice-depart' | 'text' | 'choice' | 'attachment';
 interface Question {
   id: Id;
   type: QuestionType;
@@ -48,7 +48,10 @@ export interface ChoiceQuestion extends CustomQuestion {
       }
     | OrderedChoices;
 }
-export type ValidQuestion = BuiltinQuestion | TextQuestion | ChoiceQuestion;
+export interface AttachmentQuestion extends CustomQuestion {
+  type: 'attachment';
+}
+export type ValidQuestion = BuiltinQuestion | TextQuestion | ChoiceQuestion | AttachmentQuestion;
 export interface QuestionGroup {
   id: Id;
   label: string;

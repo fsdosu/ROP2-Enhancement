@@ -29,10 +29,10 @@ export type Interview = {
 };
 
 export function formatPeriod(startAt: Dayjs, endAt: Dayjs) {
-  //假定不跨天
   let result = '';
   if (startAt.year() !== dayjs().year()) result += startAt.year() + '.';
-  result += `${startAt.format('M.D HH:mm')} ~ ${endAt.format('HH:mm')}`;
+  const endFormat = startAt.isSame(endAt, 'day') ? 'HH:mm' : startAt.isSame(endAt, 'year') ? 'M.D HH:mm' : 'YYYY.M.D HH:mm';
+  result += `${startAt.format('M.D HH:mm')} ~ ${endAt.format(endFormat)}`;
   return result;
 }
 
