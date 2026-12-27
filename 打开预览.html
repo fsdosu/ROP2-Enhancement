@@ -1,0 +1,440 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROP2 · 求是潮纳新开放系统</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fa;color:#163049;font:16px/1.85 "Microsoft YaHei",sans-serif}main,nav{width:min(1060px,92%);margin:auto}header{background:#0c2338;color:white}nav{padding:15px 0;display:flex;align-items:center;gap:4%;flex-wrap:wrap}nav b{margin-right:auto;font:700 21px monospace;color:#68edd2}nav a{color:white;font-size:14px}a{color:#006e85;text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3{line-height:1.45}h1{font-size:clamp(24px,4vw,39px);margin:36px 0 12px}h2{padding-top:24px;border-top:1px solid #d5e0e7;margin-top:40px;font-size:23px}p{max-width:900px}article{padding-bottom:60px}#player{display:grid;grid-template-columns:1fr 192px;gap:12px;background:#0c2338;padding:12px;border-radius:14px;margin:24px 0}video,img{width:100%;display:block;border-radius:6px}video{aspect-ratio:16/9;background:#071926;align-self:center}aside{display:flex;flex-direction:column;justify-content:center;gap:4px}button{font:14px/1.55 inherit;font-family:inherit;font-size:14px;background:none;border:0;color:white;text-align:left;padding:9px 12px;cursor:pointer;border-radius:6px}button:hover,button.on{background:#68edd2;color:#09283a}small{color:#9eb5c7;margin:8px 12px}blockquote{margin:18px 0;padding:1px 20px;border-left:4px solid #15aa97;background:#e8f5f4;font-size:14px}table{border-collapse:collapse;width:100%;background:white;font-size:14px}th,td{border:1px solid #d6e1ea;text-align:left;padding:10px;vertical-align:top}th{background:#e7eff4}code{overflow-wrap:anywhere;background:#eaf0f4}img{cursor:zoom-in;border:1px solid #dae3ec}.scroll{overflow:auto}article:not(#home) table{min-width:760px}article:not(#home) td:nth-child(2){width:34%}dialog{padding:0;border:0;width:min(96vw,1700px)}dialog::backdrop{background:#071827dc}dialog img{cursor:zoom-out;max-height:92vh;object-fit:contain}
+@media(max-width:820px){#player{grid-template-columns:1fr}aside{flex-flow:row wrap}small{width:100%}button{font-size:12px;padding:5px}nav{gap:12px}nav a{font-size:12px}}
+</style>
+<header><nav><b>ROP / 02</b><a href="#home">功能展示</a><a href="#changes">改动清单</a><a href="#tech">技术说明</a></nav></header>
+<main><article id="home"><h1>求是潮纳新开放系统 · 功能改进</h1>
+<p>一次纳新中，负责人要随时掌握各部门的筛选进度，面试时还要对照报名表、简历和备注。本次在求是潮 ROP2 的基础上，围绕这些操作改进了报名、筛选和面试流程。</p>
+<section id="player"><video controls playsinline preload="metadata" poster="docs/images/counts.jpg" src="demo/overview.mp4"></video><aside><button class="on" onclick="playAt(-1,this)">▶　90 秒概览</button><small>完整版　05:33　/　选段</small><button onclick="playAt(0,this)">00:00　表单预览</button><button onclick="playAt(19,this)">00:19　候选人管理</button><button onclick="playAt(81,this)">01:21　面试安排</button><button onclick="playAt(173,this)">02:53　单场面试</button><button onclick="playAt(258,this)">04:18　附件上传</button><button onclick="playAt(312,this)">05:12　上传校验</button></aside></section>
+<blockquote>
+<p>录屏使用本地模拟数据。画面中的学号、手机号用于演示，二维码指向本机。查看视频和截图无需启动系统。</p>
+</blockquote>
+<h2>候选人推进后，两个阶段的人数一起更新</h2>
+<p>过去需要逐个打开阶段查看人数。现在，选好部门就能看到六个阶段的志愿数。将一条志愿从“已填表”推进到“阶段一”后，前者减一，后者加一。一个人填报多个部门时，每条志愿分别计数。</p>
+<p><img src="docs/images/counts.jpg" alt="候选人管理页的部门筛选、阶段计数和名单" /></p>
+<h2>面试官可以边看答卷边写备注</h2>
+<p>点击左侧姓名即可定位到对应答卷。右侧备注栏保持可见，停止输入 600 毫秒后自动保存，并显示保存状态。面试官还可以按名单顺序导出本场答卷，或直接推进候选人。</p>
+<p><img src="docs/images/notes.jpg" alt="单场面试的右侧备注栏与已保存提示" /></p>
+<h2>候选人选一场，负责人可以调整安排</h2>
+<p>页面明确提示候选人只选一个场次，时间不合适时联系纳新负责人。已有两人报名时，负责人仍可调整时间和地点，但不能把容量改为一人。调整后需另行通知候选人。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>候选人看到的选场说明</th>
+<th>负责人修改容量时的提示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="docs/images/choice.jpg" alt="候选人选择面试场次" /></td>
+<td><img src="docs/images/capacity.jpg" alt="容量不得低于已报名人数" /></td>
+</tr>
+</tbody>
+</table></div>
+<h2>简历随报名表提交</h2>
+<p>负责人可以把附件设为一道题。候选人上传后，有权限的面试官可以在答卷中按原文件名下载。单个文件上限为 10 MiB，前后端分别检查大小和扩展名。完整版最后 21 秒展示了两种拦截结果。</p>
+<p><img src="docs/images/attachment.jpg" alt="在答卷里下载中文文件名的简历" /></p>
+<h2>报名表预览为正文留出更多空间</h2>
+<p>二维码从 300 像素缩到 160 像素，保留原填表链接和居中布局。负责人可以在同一屏核对入口、表单标题和开头的问题。</p>
+<p><img src="docs/images/form.jpg" alt="报名表预览中的二维码和表单标题" /></p>
+<h2>源码与归属</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>QSCTech 原项目基线</th>
+<th>本次源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>React / TypeScript</td>
+<td><a href="https://github.com/QSCTech/rop2-web/tree/8c7ae5e">rop2-web · 8c7ae5e</a></td>
+<td><a href="rop2-web/README.md">前端</a></td>
+</tr>
+<tr>
+<td>Go / MySQL</td>
+<td><a href="https://github.com/QSCTech/rop2-api/tree/ad9c868">rop2-api · ad9c868</a></td>
+<td><a href="rop2-api/README.md">后端</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>保留原项目的 <a href="LICENSE">GNU AGPL v3 许可证</a> 和模块说明。展示仓库按上游版本重新整理基线，略去编辑器配置及原仓库自动化文件，并将示例连接信息和密钥改为占位符。业务改动共涉及 38 个文件。</p>
+<p>本仓库用于成果展示，未包含演示登录入口、数据库和上传材料。请勿直接连接现有业务库启动后端。原有初始化逻辑在查不到组织时可能重建数据库，详见<a href="#tech">数据库说明</a>。</p>
+</article>
+<article hidden id="changes"><h1>改动清单</h1>
+<p><a href="#home">返回首页</a> · <a href="#tech">技术说明</a></p>
+<p>本次前后端各涉及 19 个文件，合计修改 27 个、新增 11 个。点击下表中的文件名可查看源码。对照本地提交 <code>a300252</code> 与 <code>effce69</code> 可查看业务改动，演示素材和说明文档单独提交。</p>
+<h2>五项需求</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>正式需求</th>
+<th>业务痛点与改造结果</th>
+<th>涉及端</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>①</td>
+<td>面试选择页文案优化</td>
+<td>候选人不清楚该选几场、联系谁。可报名时明确“选择一个场次报名”和“纳新负责人”。</td>
+<td>纯前端</td>
+</tr>
+<tr>
+<td>②</td>
+<td>报名表二维码优化</td>
+<td>预览页二维码占用过多空间。缩小生成尺寸，保留链接、二维码与标题的阅读顺序。</td>
+<td>纯前端</td>
+</tr>
+<tr>
+<td>③</td>
+<td>候选人各阶段人数实时统计</td>
+<td>需要逐个切换阶段才能看人数。六个标签常显所选部门的志愿数，操作成功后重新统计。</td>
+<td>前后端全栈</td>
+</tr>
+<tr>
+<td>④</td>
+<td>单场面试页交互与导出优化</td>
+<td>查人、推进、记录评价、导出和改场次分散。按姓名定位，支持逐人备注、整场 CSV 及已建面试修改。</td>
+<td>前后端全栈</td>
+</tr>
+<tr>
+<td>⑤</td>
+<td>新增附件上传题型</td>
+<td>报名材料与答卷分散，原文件重名且下载有风险。附件按题归属，后台可控下载，导出保留原名。</td>
+<td>前后端全栈</td>
+</tr>
+</tbody>
+</table></div>
+<h2>逐文件对照</h2>
+<p>同一文件只列一次，括号标出同时涉及的需求。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>路径</th>
+<th>状态</th>
+<th>核心改动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>①（兼④）</td>
+<td><a href="rop2-web/src/status/StatusPage.tsx"><code>rop2-web/src/status/StatusPage.tsx</code></a></td>
+<td>修改</td>
+<td>调整有场次时的提示，另加已报名场次说明及多标签页刷新。</td>
+</tr>
+<tr>
+<td>②（兼⑤）</td>
+<td><a href="rop2-web/src/apply/ApplyForm.tsx"><code>rop2-web/src/apply/ApplyForm.tsx</code></a></td>
+<td>修改</td>
+<td>调整二维码尺寸，同时接入附件、草稿、可见题校验和提交等待。</td>
+</tr>
+<tr>
+<td>②</td>
+<td><a href="rop2-web/src/apply/ApplyForm.scss"><code>rop2-web/src/apply/ApplyForm.scss</code></a></td>
+<td>修改</td>
+<td>在原居中容器上增加 16px 顶部间距。</td>
+</tr>
+<tr>
+<td>③</td>
+<td><a href="rop2-web/src/console/result/ResultOverview.tsx"><code>rop2-web/src/console/result/ResultOverview.tsx</code></a></td>
+<td>修改</td>
+<td>一次取回列表与阶段总数，处理筛选切换、请求取消和操作后刷新。</td>
+</tr>
+<tr>
+<td>③</td>
+<td><a href="rop2-api/handler/resultManage.go"><code>rop2-api/handler/resultManage.go</code></a></td>
+<td>修改</td>
+<td>列表查询、志愿状态写入出错时返回失败，避免误报成功。</td>
+</tr>
+<tr>
+<td>③</td>
+<td><a href="rop2-api/model/intent.go"><code>rop2-api/model/intent.go</code></a></td>
+<td>修改</td>
+<td>共用表单和部门条件，在同一事务中分组计数并查询当前页。</td>
+</tr>
+<tr>
+<td>④ 索引与导出（兼备注、改场）</td>
+<td><a href="rop2-web/src/console/interview/ScheduleList.tsx"><code>rop2-web/src/console/interview/ScheduleList.tsx</code></a></td>
+<td>修改</td>
+<td>确定所属表单，批量加载名单答卷，组织跳转、推进、导出、备注和修改入口。</td>
+</tr>
+<tr>
+<td>④ 索引与备注</td>
+<td><a href="rop2-web/src/console/interview/ScheduleList.scss"><code>rop2-web/src/console/interview/ScheduleList.scss</code></a></td>
+<td>新增</td>
+<td>布局索引、独立滚动区与吸顶备注，适配窄屏。</td>
+</tr>
+<tr>
+<td>④ 展示（兼⑤）</td>
+<td><a href="rop2-web/src/console/shared/ResultDisplay.tsx"><code>rop2-web/src/console/shared/ResultDisplay.tsx</code></a></td>
+<td>修改</td>
+<td>抽出共享的 <code>ResultContent</code>，复用答卷渲染，处理附件下载和文件名格式化。</td>
+</tr>
+<tr>
+<td>④ 备注</td>
+<td><a href="rop2-web/src/console/interview/ScheduleNoteEditor.tsx"><code>rop2-web/src/console/interview/ScheduleNoteEditor.tsx</code></a></td>
+<td>新增</td>
+<td>按面试报名记录编辑，防抖、串行写入，显示只读、保存状态和重试。</td>
+</tr>
+<tr>
+<td>④ 备注</td>
+<td><a href="rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a></td>
+<td>新增</td>
+<td>为已有的 <code>interview_schedules</code> 表增加可空文本列 <code>note</code>。</td>
+</tr>
+<tr>
+<td>④ 备注与改场</td>
+<td><a href="rop2-api/handler/interviewManage.go"><code>rop2-api/handler/interviewManage.go</code></a></td>
+<td>修改</td>
+<td>扩展名单读取，新增备注及改场接口，处理管理员调整报名时的冲突。</td>
+</tr>
+<tr>
+<td>④ 备注与改场</td>
+<td><a href="rop2-api/model/interviewSchedule.go"><code>rop2-api/model/interviewSchedule.go</code></a></td>
+<td>修改</td>
+<td>保存单条报名备注，报名和手动调整时锁定场次并检查部门变化。</td>
+</tr>
+<tr>
+<td>④ 改场</td>
+<td><a href="rop2-api/model/interview.go"><code>rop2-api/model/interview.go</code></a></td>
+<td>修改</td>
+<td>封装场次行锁，复核已报名人数及部门，按字段更新。</td>
+</tr>
+<tr>
+<td>④ 改场</td>
+<td><a href="rop2-web/src/api/interview.ts"><code>rop2-web/src/api/interview.ts</code></a></td>
+<td>修改</td>
+<td>用 <code>saveInterview</code> 统一新建、修改请求和错误处理。</td>
+</tr>
+<tr>
+<td>④ 改场</td>
+<td><a href="rop2-web/src/console/interview/InterviewForm.tsx"><code>rop2-web/src/console/interview/InterviewForm.tsx</code></a></td>
+<td>新增</td>
+<td>共用新建和编辑弹窗，回填、校验、提醒并广播保存结果。</td>
+</tr>
+<tr>
+<td>④ 改场</td>
+<td><a href="rop2-web/src/console/interview/InterviewManage.tsx"><code>rop2-web/src/console/interview/InterviewManage.tsx</code></a></td>
+<td>修改</td>
+<td>从管理页提取表单，增加卡片修改入口和保存后列表刷新。</td>
+</tr>
+<tr>
+<td>④ 改场</td>
+<td><a href="rop2-web/src/console/interview/InterviewList.tsx"><code>rop2-web/src/console/interview/InterviewList.tsx</code></a></td>
+<td>修改</td>
+<td>跨日、跨年时补充结束日期，减少时间歧义。</td>
+</tr>
+<tr>
+<td>⑤ 题型</td>
+<td><a href="rop2-web/src/console/shared/useForm.ts"><code>rop2-web/src/console/shared/useForm.ts</code></a></td>
+<td>修改</td>
+<td>在题型联合中加入 <code>AttachmentQuestion</code>。</td>
+</tr>
+<tr>
+<td>⑤ 题型</td>
+<td><a href="rop2-web/src/console/form/PreviewWithEditor.tsx"><code>rop2-web/src/console/form/PreviewWithEditor.tsx</code></a></td>
+<td>修改</td>
+<td>增加“附件上传”选项，保留标题、说明和必填属性。</td>
+</tr>
+<tr>
+<td>⑤ 题型</td>
+<td><a href="rop2-web/src/shared/FormQuestion.tsx"><code>rop2-web/src/shared/FormQuestion.tsx</code></a></td>
+<td>修改</td>
+<td>扩充答案类型，分派附件组件和校验状态。</td>
+</tr>
+<tr>
+<td>⑤ 题型</td>
+<td><a href="rop2-web/src/shared/AttachmentField.tsx"><code>rop2-web/src/shared/AttachmentField.tsx</code></a></td>
+<td>新增</td>
+<td>提供选择、上传中、原名展示、删除、重传及卸载取消。</td>
+</tr>
+<tr>
+<td>⑤ 传输</td>
+<td><a href="rop2-web/src/api/attachment.ts"><code>rop2-web/src/api/attachment.ts</code></a></td>
+<td>新增</td>
+<td>前置检查文件和返回值，上传表单数据并鉴权下载。</td>
+</tr>
+<tr>
+<td>⑤ 传输</td>
+<td><a href="rop2-web/src/api/core.ts"><code>rop2-web/src/api/core.ts</code></a></td>
+<td>修改</td>
+<td>新增 <code>postMultipart</code>，复用令牌处理，让浏览器生成 multipart 边界。</td>
+</tr>
+<tr>
+<td>⑤ 传输（兼④）</td>
+<td><a href="rop2-web/src/exportUtils.ts"><code>rop2-web/src/exportUtils.ts</code></a></td>
+<td>修改</td>
+<td>共用下载工具延时回收 Blob URL，CSV 转义工具为既有能力。</td>
+</tr>
+<tr>
+<td>⑤ 路由</td>
+<td><a href="rop2-api/main.go"><code>rop2-api/main.go</code></a></td>
+<td>修改</td>
+<td>在通用请求体日志中间件前注册附件路由。</td>
+</tr>
+<tr>
+<td>⑤ 鉴权</td>
+<td><a href="rop2-api/handler/auth.go"><code>rop2-api/handler/auth.go</code></a></td>
+<td>修改</td>
+<td>登录校验已中止时提前返回，避免继续读取缺失的身份。</td>
+</tr>
+<tr>
+<td>⑤ 传输</td>
+<td><a href="rop2-api/handler/attachment.go"><code>rop2-api/handler/attachment.go</code></a></td>
+<td>新增</td>
+<td>注册上传、下载接口，限制请求体、安全落盘并强制下载。</td>
+</tr>
+<tr>
+<td>⑤ 提交</td>
+<td><a href="rop2-api/handler/applicantService.go"><code>rop2-api/handler/applicantService.go</code></a></td>
+<td>修改</td>
+<td>传入实际表单定义，区分必填缺失、无效附件与服务端错误。</td>
+</tr>
+<tr>
+<td>⑤ 提交</td>
+<td><a href="rop2-api/model/result.go"><code>rop2-api/model/result.go</code></a></td>
+<td>修改</td>
+<td>在答卷事务内确认附件归属与状态，成功后清理被替换文件。</td>
+</tr>
+<tr>
+<td>⑤ 存储</td>
+<td><a href="rop2-api/model/attachment.go"><code>rop2-api/model/attachment.go</code></a></td>
+<td>新增</td>
+<td>定义元数据、题组可见性、草稿替换、正式引用及组织范围查询。</td>
+</tr>
+<tr>
+<td>⑤ 存储</td>
+<td><a href="rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a></td>
+<td>修改</td>
+<td>把 <code>Attachment</code> 加入已有 GORM 自动迁移列表。</td>
+</tr>
+<tr>
+<td>⑤ 存储</td>
+<td><a href="rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a></td>
+<td>新增</td>
+<td>创建附件元数据表及每人每题的草稿和正式件唯一约束。</td>
+</tr>
+<tr>
+<td>⑤ 部署</td>
+<td><a href="rop2-api/.gitignore"><code>rop2-api/.gitignore</code></a></td>
+<td>修改</td>
+<td>忽略 <code>uploads/</code>，防止将上传物纳入源码。</td>
+</tr>
+<tr>
+<td>⑤ 部署</td>
+<td><a href="rop2-api/.dockerignore"><code>rop2-api/.dockerignore</code></a></td>
+<td>修改</td>
+<td>将 <code>uploads/</code> 排除在镜像构建上下文之外。</td>
+</tr>
+<tr>
+<td>⑤ 部署</td>
+<td><a href="rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a></td>
+<td>修改</td>
+<td>为 <code>go-server</code> 挂载独立附件卷。</td>
+</tr>
+<tr>
+<td>⑤ 测试</td>
+<td><a href="rop2-api/handler/attachment_test.go"><code>rop2-api/handler/attachment_test.go</code></a></td>
+<td>新增</td>
+<td>覆盖文件名白名单、异常名称和匿名下载返回 401。</td>
+</tr>
+<tr>
+<td>⑤ 测试</td>
+<td><a href="rop2-api/model/attachment_test.go"><code>rop2-api/model/attachment_test.go</code></a></td>
+<td>新增</td>
+<td>覆盖 UUID 路径、条件题可见性、必填及无效引用。</td>
+</tr>
+</tbody>
+</table></div>
+</article><article hidden id="tech"><h1>技术说明</h1>
+<p><a href="#home">返回首页</a> · <a href="#changes">逐文件对照</a></p>
+<p>前端使用 React 和 TypeScript，后端使用 Go、Gin 和 GORM。下面按改动清单的编号说明页面、接口和数据表之间的关系。</p>
+<h2>1. 逐需求技术实现与数据流说明</h2>
+<h3>① 面试选择页文案</h3>
+<p>在 <code>/status/:formId</code>，页面根据 <code>GET /applicant/interview/list</code> 返回的场次判断是否已有预约、是否还有可报名场次。有可选场次时显示“纳新负责人已安排以下面试，请您选择一个场次报名。如无合适的面试场次，请联系纳新负责人。”本次只替换这一分支的两处称谓和选场提示。无可报名场次、确认报名等其他分支仍有“管理员”字样。文案本身不改变预约规则。</p>
+<h3>② 报名表二维码</h3>
+<p><code>/apply/:formId?preview=1</code> 预览页将正常填表链接传入 <code>QRCodeCanvas</code>，原生 <code>size</code> 从 300 改为 160，保留 <code>level=&quot;H&quot;</code>。容器沿用 Flex 居中，新增 <code>margin-top: 16px</code>。画布直接按目标尺寸生成，未使用 CSS 拉伸，也未改动链接内容。</p>
+<h3>③ 阶段人数与列表一致性</h3>
+<ul>
+<li><strong>查询口径。</strong> 原页面按单阶段分页，浏览器只拿到当前页。扩展现有 <code>GET /result/intents</code>，继续接收 <code>formId</code>、逗号分隔的 <code>depart</code>、<code>step</code>、<code>offset</code>、<code>limit</code> 和 <code>filter</code>。后端验证表单归属，按表单及所选部门关联 <code>intents</code> 与 <code>people</code>，在同一事务内按 <code>intents.step</code> 分组计数并读取当前页。</li>
+<li><strong>返回值。</strong> 保留 <code>intents</code>、<code>count</code> 和 <code>filteredCount</code>，新增 <code>stepCounts</code>。<code>count</code> 取当前阶段总志愿数，<code>filteredCount</code> 另算姓名、学号或手机号搜索后的数量。标签和“共 X 项”采用前者的部门范围，搜索只收窄当前列表。一个人填多个部门志愿可能计入多次。</li>
+<li><strong>刷新时机。</strong> 标签按已填表 <code>0</code>、阶段一 <code>1</code>、阶段二 <code>2</code>、已录取 <code>-50</code>、已拒绝 <code>-1</code>、已失效 <code>-2</code> 排列，缺失键补零，显示如“阶段一 (1)”。部门改变会重查，<code>AbortController</code> 取消旧请求。单条或批量调用 <code>POST /result/set</code>，传 <code>formId</code>、<code>intentIds</code>、<code>step</code>，成功后更新 <code>revision</code> 重新取数。若最后一页被移空，回到仍有数据的页。这里的“实时”指当前页面操作触发重查，未实现所有管理员之间的实时推送。</li>
+</ul>
+<h3>④ 单场面试页及场次管理</h3>
+<p><strong>名单、索引与导出。</strong> <code>/console/interview/schedule/:interviewId</code> 先通过 <code>GET /interview/detail?id=…</code> 确定场次及所属表单，覆盖浏览器上次选中的表单上下文。再读取 <code>GET /interview/schedule?id=…&amp;withNotes=true</code>，按每批最多 100 个学号请求 <code>GET /result?formId=…&amp;target=…</code>。以学号索引答卷，按面试名单顺序显示和导出，避免逐人重复取数。</p>
+<ul>
+<li>选中姓名时更新 <code>aria-current</code> 和高亮，通过对应表单节点的 <code>scrollIntoView</code> 平滑定位。右侧“下一阶段”按钮调用 <code>stopPropagation()</code>，点击时不切换当前阅读位置。</li>
+<li>推进前用 <code>GET /result/intents</code> 按表单、部门、阶段和学号查找志愿，再比对学号、部门和面试开始时间。匹配后复用 <code>getNextStep</code> 和 <code>POST /result/set</code>，阶段一进入阶段二，阶段二进入已录取。历史名单可能保留已拒绝或已推进的人员，匹配失败时提示并停止。相同开始时间不能唯一标识场次，竞态处理见第 5 节。</li>
+<li>“导出表格”替换“选中全部”。空名单或答卷不全时禁用。导出姓名、学号、手机号及所有题目，<strong>不带面试官私有备注</strong>。单场导出对可能被识别为公式的单元格增加单引号前缀，复用 <code>toCsv</code> 处理引号与换行，在 Blob 前加 UTF-8 BOM（<code>\uFEFF</code>），通过 <code>downloadBlob</code> 下载。</li>
+</ul>
+<p><strong>右侧备注与权限。</strong> 默认 <code>GET /interview/schedule?id=…</code> 仍返回学号数组。传 <code>withNotes=true</code> 后返回 <code>{schedules, canEdit}</code>，每条包含 <code>id</code>、<code>zjuId</code>、<code>note</code>。这里的 <code>id</code> 是报名记录 ID。前端只向具有编辑权限的用户开放输入框，其他用户只读。</p>
+<ul>
+<li>右侧输入框放在每份答卷的网格内，<code>.interview-sheets</code> 为滚动容器，<code>.schedule-note</code> 使用 <code>position: sticky</code> 和 <code>top: 16px</code>。阅读当前答卷时吸顶，滚到下一位后切换相应备注。</li>
+<li>停输 600 毫秒、失焦、页面离开事件 <code>pagehide</code> 或组件卸载时尝试提交。每条记录串行保存，保存中继续编辑时保留最新值，失败可重试。<code>POST /interview/schedule/note</code> 的 <code>id</code> 为场次 ID，<code>scheduleId</code> 为报名记录 ID，<code>note</code> 最多 16000 字符，可用空字符串清空。</li>
+<li>写入要求 <code>model.Maintainer</code> 或更高权限并校验场次所属组织。更新同时限定 <code>interview</code> 和记录 <code>id</code>，避免旧页面写到重新添加的报名记录上。相同值写入影响零行时会复核记录是否仍存在。私有评价保存在 <code>interview_schedules.note</code>，与候选人可见的 <code>interviews.comment</code> 分离。</li>
+</ul>
+<p><strong>新建后修改面试。</strong> 列表“修改”和详情“修改面试”共用 <code>InterviewForm</code>。新建走 <code>POST /interview/add</code>，修改走新增的 <code>POST /interview/edit</code>。编辑提交 <code>id</code>、<code>depart</code>、<code>capacity</code>、<code>location</code>、<code>startAt</code>、<code>endAt</code> 和可选 <code>comment</code>。界面以开始时间加持续分钟数计算结束时间，不修改表单和阶段。</p>
+<ul>
+<li>弹窗打开时复核报名人数，已有报名则锁定部门，提醒管理员重新通知候选人。该提醒不会自动发消息。修改接口校验维护权限、表单和目标部门归属、结束时间不早于开始、容量 1 至 100、去空白后的地点 1 至 50 字，公开说明不超过 65535 字节。</li>
+<li>保存时在事务内锁定场次并重算报名数，禁止容量低于已报名人数或有人报名后更换部门。用 GORM <code>Updates</code> 指定字段。候选人 <code>POST /applicant/interview/schedule</code> 和管理员 <code>POST /interview/schedule/add</code> 共用场次锁。管理员手工安排仍保留原有超额能力。重复安排同一场保留原记录，换场成功会替换旧记录。</li>
+<li>列表或详情保存成功即重取数据。<code>BroadcastChannel('rop-interviews')</code> 通知同源浏览器中的候选人页面按表单重查，另有窗口聚焦及可见页面每 30 秒刷新。跨设备同步有延迟。起止时间跨日、跨年时补充显示结束日期。</li>
+</ul>
+<h3>⑤ 附件题型从建题到下载</h3>
+<ol>
+<li><strong>保存题目。</strong> 编辑器选 <code>attachment</code>，沿用题目 <code>id</code>、<code>title</code>、<code>desc</code>、<code>optional</code>。通过原有 <code>POST /form/edit</code> 保存到 <code>forms.children</code> 的 JSON 题组，<code>optional</code> 缺省为必填。无需额外题目表。</li>
+<li><strong>上传草稿。</strong> 候选人通过 <code>GET /applicant/form</code> 读取题目。<code>AttachmentField</code> 使用 Ant Design Upload，选择文件后先检查格式、大小和空文件，通过 <code>POST /applicant/attachment?formId=…&amp;questionId=…</code> 上传 <code>multipart/form-data</code> 的单个 <code>file</code> 字段。成功返回 <code>{id, name}</code>。前端保存引用和原名，支持移除、重传，上传中禁用提交。草稿缓存随答案变化写入，避免空白标签页定时覆盖新答案。</li>
+<li><strong>提交答卷。</strong> <code>POST /applicant/form</code> 继续提交序列化的 <code>content</code>，按题号保存 <code>{id, name}</code>。前端排除隐藏的附件题，后端从首组 1 沿 <code>next</code> 和选择题揭示关系解析可见题组，兼容旧映射和有序选项数组。<code>SaveFullResult</code> 在事务中核对附件并将所选草稿转正，与答卷一并提交。替换正式件时在事务成功后清理旧文件。上传成功与提交成功是两个独立状态。</li>
+<li><strong>查看和导出。</strong> 简历弹窗和单场详情复用 <code>ResultContent</code>，点击原名时携带身份请求 <code>GET /result/attachment?id=…</code>，检查响应及下载头后用 Blob 保存。<code>formatAnswer</code> 为 CSV 提供原名，空值按未填处理，对公式样式的文件名加前缀。CSV 不嵌入文件内容。</li>
+<li><strong>补齐鉴权和日志边界。</strong> <code>RequireAdminWithRefresh</code> 调用登录校验后检查 <code>ctx.IsAborted()</code>，未登录返回 401 后不会再因 <code>MustGet(&quot;identity&quot;)</code> 触发 panic。<code>InitAttachments</code> 在 <code>handler.Init</code> 前注册，避免 <code>logContext</code> 读完整个文件请求体并记录内容。两条路由各自挂载登录或管理员中间件。JSON 写接口用 <code>ShouldBindJSON</code>，上传接口使用 <code>ShouldBindQuery</code> 和 multipart 解析。</li>
+</ol>
+<h2>2. 数据库、存储与部署注意事项</h2>
+<h3>迁移与发布顺序</h3>
+<ol>
+<li><strong>先核对目标库和备份。</strong> <a href="rop2-api/main.go"><code>rop2-api/main.go</code></a> 中有原有的 <code>CountOrg() &lt;= 0</code> 启动分支，会调用 <code>ResetDb()</code>。<a href="rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a> 中该函数会删除并重建数据库。正式环境应先确认连接、组织数据和恢复方案，隔离这条初始化路径，严禁以重置数据库代替迁移。</li>
+<li><strong>按实际配置选择迁移方式。</strong> <code>utils.Cfg.MigrateDb</code> 启用时，已有 <code>AutoMigrate</code> 包含 <code>Attachment</code> 和 <code>InterviewSchedule</code>。手工管理的已有库应先核对当前表结构，按需执行下面两份脚本。不要在自动迁移已建列后重复执行加列脚本。
+<ul>
+<li><a href="rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a> 执行 <code>ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL</code>。该语句没有重复执行保护，列不存在时执行一次。存量空值在读取时转为空字符串。</li>
+<li><a href="rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a> 通过 <code>CREATE TABLE IF NOT EXISTS</code> 创建 <code>attachments</code>，使用 InnoDB 和 utf8mb4。若表已经存在，需另行比对字段和索引，脚本不会修正旧结构。</li>
+</ul>
+</li>
+<li><strong>挂载持久存储后部署后端，再开放前端入口。</strong> 后端进程相对工作目录使用 <code>./uploads/</code>。<a href="rop2-api/Dockerfile"><code>rop2-api/Dockerfile</code></a> 的运行目录是 <code>/app</code>，<a href="rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a> 将命名卷 <code>rop2_uploads</code> 挂到 <code>/app/uploads</code>。确保运行用户有读写权限，备份和恢复要覆盖数据库与文件卷。多实例需要一致的文件视图。</li>
+<li><strong>检查网关和构建边界。</strong> 不把上传目录映射为静态站点。<code>.gitignore</code> 和 <code>.dockerignore</code> 分别控制 Git 与构建上下文，不提供运行时访问控制。反向代理需允许 10 MiB 文件加 multipart 封装开销。跨域部署还需让前端可读 <code>Content-Disposition</code>，否则浏览器端的下载检查可能失败。</li>
+</ol>
+<p><strong>附件表的实际字段。</strong> <code>attachments.id CHAR(36)</code> 为主键，<code>form INT UNSIGNED</code>、<code>zju_id CHAR(10)</code>、<code>question INT UNSIGNED</code>、<code>submitted BOOLEAN DEFAULT FALSE</code>、<code>name VARCHAR(255)</code> 均非空。唯一索引 <code>uni_attachment_slot (form, zju_id, question, submitted)</code> 允许每人每表每题各保留一份草稿和一份正式件。原名在 <code>name</code>，答卷引用在 <code>results.content</code>，文件字节只存于文件系统。迁移脚本未声明外键或级联清理。</p>
+<h3>已实现的六项附件安全防护</h3>
+<ol>
+<li><strong>身份与组织隔离。</strong> 上传要求登录、表单开放且题号对应附件题。下载要求管理员身份，通过 <code>forms.owner</code> 限定本组织，且只允许下载已提交、仍被相应 <code>results.content</code> 引用的文件。</li>
+<li><strong>请求大小与数量限制。</strong> 每次只接收一个非空文件。前后端上限均为 10 MiB（10,485,760 字节），后端 <code>MaxBytesReader</code> 另预留 64 KiB 给 multipart 封装，并单独检查文件字节数。超限返回 413。</li>
+<li><strong>格式和原名过滤。</strong> 扩展名忽略大小写，仅允许 <code>.pdf</code>、<code>.png</code>、<code>.jpg</code>、<code>.jpeg</code>、<code>.webp</code>、<code>.doc</code>、<code>.docx</code>、<code>.ppt</code>、<code>.pptx</code>、<code>.zip</code>。后端拒绝异常名称、路径分隔符、控制字符及超过 255 字节的原名，读取前 512 字节拦截能被识别为 HTML 的内容。格式不支持时返回 400。</li>
+<li><strong>随机命名与路径限制。</strong> <code>crypto/rand</code> 生成 UUID v4，不用原名拼路径。严格校验 ID，独占新建文件，目录与文件创建模式分别为 <code>0700</code>、<code>0600</code>。提交和下载前用 <code>Lstat</code> 检查普通文件，拒绝符号链接等异常对象。</li>
+<li><strong>防止伪造引用及覆盖。</strong> 上传和提交围绕同一填表人串行处理。提交按表单、用户、题号、UUID 和原名核对归属，拒绝无效、已被替换或跨题引用的附件。重传优先更换草稿，未成功提交时保留原正式件。</li>
+<li><strong>强制下载与缓存控制。</strong> 响应使用 <code>Content-Disposition: attachment</code> 并通过 <code>mime.FormatMediaType</code> 编码原名，配合 <code>application/octet-stream</code>、<code>X-Content-Type-Options: nosniff</code> 和 <code>Cache-Control: private, no-store</code>，降低浏览器内联解释和缓存泄露风险。仍需防范用户下载后自行打开恶意文件。</li>
+</ol>
+<h3>合入验收与回退</h3>
+<ul>
+<li>在隔离的验收库核对旧版名单数组、带备注名单对象、部门统计、末页移空、备注清空及只读权限。测试已有报名时缩容、换部门和修改时间，核对候选人端刷新。</li>
+<li>附件回归至少覆盖必填与隐藏题、10 MiB 边界和多 1 字节、违规后缀、中文同名、匿名与跨组织下载、草稿和伪造引用。比对两处下载内容与原件，检查 CSV 只包含文件名。后端已有 <code>TestAttachmentNames</code>、<code>TestAnonymousAttachmentDownload</code>、<code>TestAttachmentPath</code>、<code>TestAttachmentAnswers</code>，完整链路仍需联调。</li>
+<li>回退时先停止相关写入并保留数据库与文件卷的一致备份。已含 <code>attachment</code> 的表单需核对旧客户端兼容性，避免旧版重新提交覆盖引用。优先回退入口，保留新增列、表和附件，直至确认数据处置方案。</li>
+</ul>
+<h2>3. 使用边界</h2>
+<ul>
+<li><strong>备注列的后续工作。</strong> 冻结、600 毫秒自动保存、失焦提交和失败重试已实现。当前串行写入只覆盖单个编辑器，多人同时编辑同一条记录时仍可能后写覆盖先写。建议增加版本校验或分面试官记录。页面关闭时的提交属于尽力保存，换场或删除原报名记录前还需明确备注保留策略。</li>
+<li><strong>阶段推进与统计。</strong> 索引推进先查后写，服务端 <code>SetIntents</code> 按表单和志愿 ID 更新，未把原阶段与场次 ID 作为同一次写入的条件。可增加服务端条件更新与冲突提示。若业务改为按自然人去重，需同步重新定义标签、分页与导出统计口径。</li>
+<li><strong>附件安全与运维。</strong> 现有检查不能证明真实文件格式或内容安全。后续建议增加文件签名与结构验证、隔离扫描和病毒检测，对 ZIP 及 Office 压缩容器限制递归层级、解压后体积及异常条目。再按人、组织设置速率与总量配额，记录不含正文的上传下载审计。</li>
+<li><strong>草稿与孤立文件。</strong> 前端“删除”先移除当前答案，没有单独的服务端即时删除接口。重传或成功提交可触发相应清理，未提交的草稿、题目删除及数据库与文件系统之间的异常中断仍可能遗留文件。可增加时间字段、过期策略和定期对账，清理前先排除有效引用。</li>
+</ul>
+<h2>4. 验证范围</h2>
+<p>在剔除本地演示入口的源码副本中，前端 <code>tsc --noEmit --incremental false</code> 和后端 <code>go test ./...</code> 均通过。视频记录来自本地模拟环境。没有在目标环境验证统一认证、数据库迁移或线上部署。上文的回归清单供后续接入时使用。</p>
+</article></main>
+<dialog><img alt="放大查看"></dialog><script>
+const v=document.querySelector('video'),d=document.querySelector('dialog');
+function playAt(t,b){let url=t<0?'demo/overview.mp4':'demo/full.mp4';if(v.getAttribute('src')!==url)v.src=url;v.currentTime=Math.max(0,t);v.play();document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+function route(){let id=location.hash.slice(1);if(!['tech','changes'].includes(id))id='home';document.querySelectorAll('article').forEach(a=>a.hidden=a.id!==id);if(id!=='home')v.pause();window.scrollTo(0,0)}
+window.onhashchange=route;route();document.querySelectorAll('main img').forEach(i=>i.onclick=()=>{d.firstElementChild.src=i.src;d.showModal()});d.onclick=()=>d.close()
+</script></html>
