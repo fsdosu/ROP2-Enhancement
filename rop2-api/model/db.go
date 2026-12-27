@@ -51,7 +51,7 @@ func migrate() {
 			&Org{}, &Depart{}, &Admin{},
 			&Template{}, &Stage{},
 			&Form{}, &Person{}, &Intent{}, &Result{}, &Attachment{},
-			&Interview{}, &InterviewSchedule{},
+			&Interview{}, &InterviewSchedule{}, &InterviewReview{},
 			&Log{},
 		)
 	println("Migration done.")
@@ -102,6 +102,9 @@ func ResetDb() {
 	db.Exec(fkBuilder("interviews", "depart", "departs", "id", cascade))
 
 	db.Exec(fkBuilder("interview_schedules", "zju_id", "people", "zju_id", cascade))
+	db.Exec(fkBuilder("interview_reviews", "form", "forms", "id", cascade))
+	db.Exec(fkBuilder("interview_reviews", "depart", "departs", "id", cascade))
+	db.Exec(fkBuilder("interview_reviews", "zju_id", "people", "zju_id", cascade))
 	db.Exec(fkBuilder("interview_schedules", "interview", "interviews", "id", cascade))
 
 	//数据库初始化完成，但不添加任何测试数据

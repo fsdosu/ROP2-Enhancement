@@ -142,9 +142,9 @@ export default function InterviewManage() {
                       <Typography.Text>
                         确定要删除这场面试吗？
                         <br />
-                        删除后，已报名该面试的候选人需重新报名其他面试场次。
+                        删除后，候选人需重新报名。在同一表单、部门和阶段重新报名时，系统会自动恢复各自已保存的私人评价。
                         <br />
-                        删除后无法恢复。
+                        原场次删除后无法恢复。
                       </Typography.Text>
                     ),
                     async onConfirm() {

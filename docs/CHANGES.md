@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [技术说明](TECHNICAL.md)
 
-本次前后端各涉及 19 个文件，合计修改 27 个、新增 11 个。点击下表中的文件名可查看源码。对照本地提交 `a300252` 与 `effce69` 可查看业务改动，演示素材和说明文档单独提交。
+点击文件名可查看源码。下表包含首版功能和后续的私人评价更新。
 
 ## 五项需求
 
@@ -11,7 +11,7 @@
 | ① | 面试选择页文案优化 | 候选人不清楚该选几场、联系谁。可报名时明确“选择一个场次报名”和“纳新负责人”。 | 纯前端 |
 | ② | 报名表二维码优化 | 预览页二维码占用过多空间。缩小生成尺寸，保留链接、二维码与标题的阅读顺序。 | 纯前端 |
 | ③ | 候选人各阶段人数实时统计 | 需要逐个切换阶段才能看人数。六个标签常显所选部门的志愿数，操作成功后重新统计。 | 前后端全栈 |
-| ④ | 单场面试页交互与导出优化 | 查人、推进、记录评价、导出和改场次分散。按姓名定位，支持逐人备注、整场 CSV 及已建面试修改。 | 前后端全栈 |
+| ④ | 单场面试页交互与导出优化 | 查人、推进、记录评价、导出和改场次分散。按姓名定位，支持私人评价、同轮恢复、独立导出和修改面试。 | 前后端全栈 |
 | ⑤ | 新增附件上传题型 | 报名材料与答卷分散，原文件重名且下载有风险。附件按题归属，后台可控下载，导出保留原名。 | 前后端全栈 |
 
 ## 逐文件对照
@@ -30,10 +30,11 @@
 | ④ 索引与导出（兼备注、改场） | [`rop2-web/src/console/interview/ScheduleList.tsx`](../rop2-web/src/console/interview/ScheduleList.tsx) | 修改 | 确定所属表单，批量加载名单答卷，组织跳转、推进、导出、备注和修改入口。 |
 | ④ 索引与备注 | [`rop2-web/src/console/interview/ScheduleList.scss`](../rop2-web/src/console/interview/ScheduleList.scss) | 新增 | 布局索引、独立滚动区与吸顶备注，适配窄屏。 |
 | ④ 展示（兼⑤） | [`rop2-web/src/console/shared/ResultDisplay.tsx`](../rop2-web/src/console/shared/ResultDisplay.tsx) | 修改 | 抽出共享的 `ResultContent`，复用答卷渲染，处理附件下载和文件名格式化。 |
-| ④ 备注 | [`rop2-web/src/console/interview/ScheduleNoteEditor.tsx`](../rop2-web/src/console/interview/ScheduleNoteEditor.tsx) | 新增 | 按面试报名记录编辑，防抖、串行写入，显示只读、保存状态和重试。 |
+| ④ 备注 | [`rop2-web/src/console/interview/ScheduleNoteEditor.tsx`](../rop2-web/src/console/interview/ScheduleNoteEditor.tsx) | 新增 | 记录个人意向和备注，显示恢复提示、保存状态和重试入口。 |
 | ④ 备注 | [`rop2-api/sql/addInterviewScheduleNote.sql`](../rop2-api/sql/addInterviewScheduleNote.sql) | 新增 | 为已有的 `interview_schedules` 表增加可空文本列 `note`。 |
+| ④ 私人评价 | [`rop2-api/sql/addInterviewReviews.sql`](../rop2-api/sql/addInterviewReviews.sql) | 新增 | 创建独立的私人评价表，支持同轮重新报名恢复。 |
 | ④ 备注与改场 | [`rop2-api/handler/interviewManage.go`](../rop2-api/handler/interviewManage.go) | 修改 | 扩展名单读取，新增备注及改场接口，处理管理员调整报名时的冲突。 |
-| ④ 备注与改场 | [`rop2-api/model/interviewSchedule.go`](../rop2-api/model/interviewSchedule.go) | 修改 | 保存单条报名备注，报名和手动调整时锁定场次并检查部门变化。 |
+| ④ 备注与改场 | [`rop2-api/model/interviewSchedule.go`](../rop2-api/model/interviewSchedule.go) | 修改 | 按表单、部门、阶段、候选人和作者保存评价，校验当前报名。 |
 | ④ 改场 | [`rop2-api/model/interview.go`](../rop2-api/model/interview.go) | 修改 | 封装场次行锁，复核已报名人数及部门，按字段更新。 |
 | ④ 改场 | [`rop2-web/src/api/interview.ts`](../rop2-web/src/api/interview.ts) | 修改 | 用 `saveInterview` 统一新建、修改请求和错误处理。 |
 | ④ 改场 | [`rop2-web/src/console/interview/InterviewForm.tsx`](../rop2-web/src/console/interview/InterviewForm.tsx) | 新增 | 共用新建和编辑弹窗，回填、校验、提醒并广播保存结果。 |

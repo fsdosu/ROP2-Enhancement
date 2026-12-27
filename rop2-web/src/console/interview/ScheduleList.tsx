@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Dropdown, Empty, Flex, message, Space, Typography } from 'antd';
+import { Alert, Button, Card, Dropdown, Empty, Flex, message, Select, Space, Popover, Typography } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useData } from '../../api/useData';
 import { getApi } from '../../api/core';
@@ -10,14 +10,15 @@ import { FormIdContext, useForm } from '../shared/useForm';
 import { useOrgFromContext } from '../shared/useOrg';
 import { ResultContent, formatAnswer, formatQuestionTitle } from '../shared/ResultDisplay';
 import { ArrowLeftOutlined, DownOutlined } from '@ant-design/icons';
-import { useEffect, useRef, useState } from 'react';
+import { kvGet, zjuIdKey } from '../../store/kvCache';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { addInterviewSchedule, deleteInterviewSchedule } from '../../api/interview';
 import { num } from '../../utils';
 import { showModal, TempInput } from '../../shared/LightComponent';
 import { getNextStep, getStepLabel } from '../result/ResultOverview';
 import { InterviewInfo } from './InterviewInfo';
 import { downloadBlob, toCsv } from '../../exportUtils';
-import ScheduleNoteEditor from './ScheduleNoteEditor';
+import ScheduleNoteEditor, { preferences, type Review, type ReviewState } from './ScheduleNoteEditor';
 import './ScheduleList.scss';
 
 type Session = Interview & { form: number };
@@ -46,13 +47,14 @@ export default function ScheduleList() {
   );
 }
 
-type ScheduleData = { schedules: { id: number; zjuId: string; note: string }[]; canEdit: boolean };
+type ScheduleData = { account: string; schedules: (Review & { id: number; zjuId: string; restored: boolean })[]; canEdit: boolean };
 type Roster = ScheduleData & { ids: string[]; results: Map<string, ResultDetail> };
 
 async function loadRoster(interviewId: number, formId: number, signal: AbortSignal): Promise<Roster> {
   const schedule = await getApi('/interview/schedule', { id: interviewId, withNotes: true }, { signal });
   if (!schedule.ok) throw new Error('面试名单加载失败');
-  const { schedules, canEdit }: ScheduleData = await schedule.json();
+  const { schedules, canEdit, account }: ScheduleData = await schedule.json();
+  if (!account || account !== kvGet(zjuIdKey)) throw new Error('登录账号已变化');
   const ids = schedules.map((item) => item.zjuId);
   const results = new Map<string, ResultDetail>();
   // 分批请求，避免大场次的学号列表超出 URL 长度限制。展示和导出均按原名单顺序。
@@ -64,7 +66,7 @@ async function loadRoster(interviewId: number, formId: number, signal: AbortSign
       results.set(row.zjuId, { ...row, content: JSON.parse(row.content) });
     }
   }
-  return { ids, results, schedules, canEdit };
+  return { ids, results, schedules, canEdit, account };
 }
 
 function InterviewRoster({ interview, refresh }: { interview: Session; refresh: () => void }) {
@@ -78,12 +80,31 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((n) => n + 1);
   const [selected, setSelected] = useState<string>();
+  const [filter, setFilter] = useState('全部人员');
+  const [choice, setChoice] = useState('全部意向');
+  const [states, setStates] = useState<Record<number, ReviewState>>({});
+  const onState = useCallback((id: number, state: ReviewState) => {
+    setStates((prev) => (prev[id] === state ? prev : { ...prev, [id]: state }));
+  }, []);
+  useEffect(() => {
+    const account = kvGet(zjuIdKey);
+    const check = () => {
+      if (kvGet(zjuIdKey) !== account) window.location.reload();
+    };
+    window.addEventListener('storage', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, []);
   const sheets = useRef(new Map<string, HTMLDivElement>());
 
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
     setRoster(undefined);
+    setStates({});
     loadRoster(interview.id, interview.form, controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) setRoster(data);
@@ -98,6 +119,22 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
   if (failed) return <Alert type="error" message="面试名单或报名表加载失败" action={<Button onClick={reload}>重试</Button>} />;
   if (!roster || formLoading) return <Card loading />;
   const { ids: scheduledIds, results } = roster;
+  const index = roster.schedules.map(({ id, zjuId, note, preference }) => ({
+    id: zjuId,
+    ...(states[id] ?? { note, preference, state: note.trim() ? '已备注' : '未备注' }),
+  }));
+  const count = index.filter((item) => item.state === '已备注').length;
+  const visible = index.filter(
+    (item) =>
+      (choice === '全部意向' || (item.preference || '未标记') === choice) &&
+      (filter === '全部人员' || item.state === filter || ['编辑中', '保存失败'].includes(item.state))
+  );
+  const pending = index.some((item) => ['编辑中', '保存失败'].includes(item.state));
+  function exportMine() {
+    if (roster?.account !== kvGet(zjuIdKey)) return message.error('账号已变化，请刷新页面');
+    const rows = index.map(({ id, preference, note }) => [results.get(id)?.name ?? '', id, preference || '未标记', note]);
+    downloadCsv([['姓名', '学号', '我的意向', '我的备注'], ...rows], 'ROP我的面试评价');
+  }
   const activeId = selected && scheduledIds.includes(selected) ? selected : scheduledIds[0];
   const complete = scheduledIds.every((id) => results.has(id));
 
@@ -108,30 +145,57 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
       const { name, zjuId, phone, content } = results.get(id)!;
       return [name, zjuId, phone, ...questions.map(({ question }) => formatAnswer(question, content[question.id], departs))];
     });
+    downloadCsv([header, ...rows], 'ROP报名表');
+  }
+
+  function downloadCsv(data: string[][], prefix: string) {
     // 防止表格软件将候选人填写的文本当作公式执行。
-    const cells = [header, ...rows].map((row) => row.map((s) => (/^\s*[=+@-]/.test(s) ? "'" + s : s)));
+    const cells = data.map((row) => row.map((s) => (/^\s*[=+@-]/.test(s) ? "'" + s : s)));
     const blob = new Blob(['\uFEFF', toCsv(cells)], { type: 'text/csv;charset=utf-8' });
-    downloadBlob(blob, `ROP报名表-${getStepLabel(step)}面试-${interview.startAt.format('YYYYMMDD_HHmm')}-${interview.id}.csv`);
+    downloadBlob(blob, `${prefix}-${getStepLabel(step)}面试-${interview.startAt.format('YYYYMMDD_HHmm')}-${interview.id}.csv`);
   }
 
   return (
     <div className="interview-roster">
       <aside className="candidate-index" aria-label="候选人索引">
-        <Typography.Text strong>候选人索引</Typography.Text>
-        {scheduledIds.map((id) => (
+        <div className="index-controls">
+          <strong>候选人索引</strong>
+          <div>
+            我的备注 {count} / {index.length}
+          </div>
+          <Select aria-label="筛选个人意向" value={choice} onChange={setChoice} options={['全部意向', ...preferences, '未标记'].map((value) => ({ value }))} />
+          <Select aria-label="筛选候选人索引" value={filter} onChange={setFilter} options={['全部人员', '已备注', '未备注'].map((value) => ({ value }))} />
+        </div>
+        {!visible.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无匹配人员" />}
+        {visible.map(({ id, state, note, preference }) => (
           <div className="candidate-row" key={id}>
-            <button
-              type="button"
-              className="candidate-link"
-              aria-current={activeId === id ? 'true' : undefined}
-              title={`${results.get(id)?.name ?? ''} ${id}`}
-              onClick={() => {
-                setSelected(id);
-                sheets.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
-              }}
+            <Popover
+              placement="right"
+              trigger={['hover', 'focus']}
+              title={`${results.get(id)?.name || id} · ${preference || '未标记'}`}
+              content={<div className="private-preview">{note.trim() ? note : '暂无个人备注'}</div>}
             >
-              {results.get(id)?.name || id}
-            </button>
+              <button
+                type="button"
+                className="candidate-link"
+                aria-current={activeId === id ? 'true' : undefined}
+                aria-description={id}
+                onClick={() => {
+                  setSelected(id);
+                  sheets.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+                }}
+              >
+                <span className="note-marker" data-state={state} aria-label={state} title={state}>
+                  {state === '已备注' ? '✓' : state === '编辑中' ? '✎' : state === '保存失败' ? '!' : '○'}
+                </span>
+                {results.get(id)?.name || id}
+                {preference && (
+                  <small className="choice-label" data-choice={preference}>
+                    {preference}
+                  </small>
+                )}
+              </button>
+            </Popover>
             <AdvanceButton interview={interview} zjuId={id} />
           </div>
         ))}
@@ -163,9 +227,18 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
               <Button type="primary" disabled={!scheduledIds.length || !complete} onClick={exportToCSV}>
                 导出表格
               </Button>
+              <Button
+                disabled={!index.length || pending}
+                title={pending ? '请等待保存完成或重试失败的评价' : '单独导出本场所有人的个人意向和备注，请妥善保管'}
+                onClick={exportMine}
+              >
+                导出我的评价
+              </Button>
             </Space>
             <Space>
               <Button
+                disabled={pending}
+                title={pending ? '请先完成评价保存' : undefined}
                 onClick={() => {
                   const vref = { value: '' };
                   showModal({
@@ -181,7 +254,7 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
                           <Typography.Text strong>{getStepLabel(step)}</Typography.Text>
                           中。
                         </Typography.Text>
-                        <Typography.Text>如果同阶段同部门下已有另一面试报名，将取消该面试报名，并添加此场面试报名。</Typography.Text>
+                        <Typography.Text>同一表单、部门和阶段内，已有报名会直接换场，重新报名会自动恢复各自已保存的私人备注和意向。</Typography.Text>
                         <Typography.Text>管理员添加面试者时，不受面试冻结和人数限制。</Typography.Text>
                       </Flex>
                     ),
@@ -199,6 +272,7 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
                 添加面试者
               </Button>
               <Dropdown
+                disabled={pending}
                 menu={{
                   items: scheduledIds.map((zjuId) => {
                     return {
@@ -207,7 +281,7 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
                       onClick() {
                         showModal({
                           title: '确认删除',
-                          content: `你确认要删除学号为${zjuId}的面试者吗`,
+                          content: `确认移除学号为 ${zjuId} 的面试者？已保存的私人备注和意向会保留。重新加入同一表单、部门和阶段的任一场面试时，每位面试官只能看到自己恢复的评价。`,
                           async onConfirm() {
                             await deleteInterviewSchedule(interview.id, zjuId).msgSuccess('已移除该面试报名');
                             reload();
@@ -218,7 +292,7 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
                   }),
                 }}
               >
-                <Button>
+                <Button disabled={pending} title={pending ? '请先完成评价保存' : undefined}>
                   <Space>
                     删除面试者
                     <DownOutlined />
@@ -229,7 +303,7 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
             {!complete && <Alert type="warning" message="部分报名表缺失，暂时无法导出完整名单" action={<Button onClick={reload}>重试</Button>} />}
             {!scheduledIds.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无面试者" />}
             <Flex vertical gap="large">
-              {roster.schedules.map(({ id: scheduleId, zjuId: id, note }) => {
+              {roster.schedules.map(({ id: scheduleId, zjuId: id, note, preference, restored }) => {
                 const result = results.get(id);
                 return (
                   <div
@@ -245,7 +319,10 @@ function InterviewRoster({ interview, refresh }: { interview: Session; refresh: 
                       interviewId={interview.id}
                       scheduleId={scheduleId}
                       name={result?.name || id}
-                      initialNote={note}
+                      account={roster.account}
+                      onState={onState}
+                      initial={{ note, preference }}
+                      restored={restored}
                       canEdit={roster.canEdit}
                     />
                   </div>

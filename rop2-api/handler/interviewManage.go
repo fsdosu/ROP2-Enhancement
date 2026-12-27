@@ -236,18 +236,21 @@ func getInterviewScheduledIds(ctx *gin.Context) {
 		ctx.PureJSON(200, model.GetScheduledIds(interviewId))
 		return
 	}
-	schedules, err := model.GetScheduleNotes(interviewId)
+	schedules, err := model.GetScheduleNotes(interviewId, id.ZjuId)
 	if err != nil {
 		ctx.AbortWithStatusJSON(utils.MessageInternalError())
 		return
 	}
-	ctx.PureJSON(200, gin.H{"schedules": schedules, "canEdit": id.Level >= model.Maintainer})
+	ctx.Header("Cache-Control", "private, no-store")
+	ctx.PureJSON(200, gin.H{"account": id.ZjuId, "schedules": schedules, "canEdit": id.Level >= model.Maintainer})
 }
 
 func updateScheduleNote(ctx *gin.Context) {
 	var arg struct {
 		Id         uint32  `json:"id" binding:"required"`
 		ScheduleId uint32  `json:"scheduleId" binding:"required"`
+		Account    string  `json:"account" binding:"required"`
+		Preference *string `json:"preference"`
 		Note       *string `json:"note" binding:"required,max=16000"` // 允许传空字符串清空
 	}
 	if ctx.ShouldBindJSON(&arg) != nil {
@@ -259,7 +262,20 @@ func updateScheduleNote(ctx *gin.Context) {
 		ctx.AbortWithStatusJSON(utils.MessageNotFound())
 		return
 	}
-	found, err := model.UpdateScheduleNote(arg.Id, arg.ScheduleId, *arg.Note)
+	// 防止另一个标签页切换账号后，旧编辑器把草稿写给新账号。
+	if arg.Account != id.ZjuId {
+		ctx.AbortWithStatusJSON(utils.Message("登录账号已变化，请刷新页面", 403, 46))
+		return
+	}
+	if arg.Preference != nil {
+		switch *arg.Preference {
+		case "", "推荐", "待定", "不推荐":
+		default:
+			ctx.AbortWithStatusJSON(utils.MessageBindFail())
+			return
+		}
+	}
+	found, err := model.UpdateScheduleNote(arg.Id, arg.ScheduleId, id.ZjuId, *arg.Note, arg.Preference)
 	if err != nil {
 		ctx.AbortWithStatusJSON(utils.MessageInternalError())
 		return

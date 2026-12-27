@@ -28,16 +28,16 @@
 - 推进前用 `GET /result/intents` 按表单、部门、阶段和学号查找志愿，再比对学号、部门和面试开始时间。匹配后复用 `getNextStep` 和 `POST /result/set`，阶段一进入阶段二，阶段二进入已录取。历史名单可能保留已拒绝或已推进的人员，匹配失败时提示并停止。相同开始时间不能唯一标识场次，竞态处理见第 5 节。
 - “导出表格”替换“选中全部”。空名单或答卷不全时禁用。导出姓名、学号、手机号及所有题目，**不带面试官私有备注**。单场导出对可能被识别为公式的单元格增加单引号前缀，复用 `toCsv` 处理引号与换行，在 Blob 前加 UTF-8 BOM（`\uFEFF`），通过 `downloadBlob` 下载。
 
-**右侧备注与权限。** 默认 `GET /interview/schedule?id=…` 仍返回学号数组。传 `withNotes=true` 后返回 `{schedules, canEdit}`，每条包含 `id`、`zjuId`、`note`。这里的 `id` 是报名记录 ID。前端只向具有编辑权限的用户开放输入框，其他用户只读。
+**右侧备注与权限。** 默认 `GET /interview/schedule?id=…` 仍返回学号数组。传 `withNotes=true` 后返回 `{account, schedules, canEdit}`，每条包含 `id`、`zjuId`、`note`、`preference`、`restored`。这里的 `id` 是报名记录 ID。前端只向具有编辑权限的用户开放输入框，其他用户只读。
 
 - 右侧输入框放在每份答卷的网格内，`.interview-sheets` 为滚动容器，`.schedule-note` 使用 `position: sticky` 和 `top: 16px`。阅读当前答卷时吸顶，滚到下一位后切换相应备注。
 - 停输 600 毫秒、失焦、页面离开事件 `pagehide` 或组件卸载时尝试提交。每条记录串行保存，保存中继续编辑时保留最新值，失败可重试。`POST /interview/schedule/note` 的 `id` 为场次 ID，`scheduleId` 为报名记录 ID，`note` 最多 16000 字符，可用空字符串清空。
-- 写入要求 `model.Maintainer` 或更高权限并校验场次所属组织。更新同时限定 `interview` 和记录 `id`，避免旧页面写到重新添加的报名记录上。相同值写入影响零行时会复核记录是否仍存在。私有评价保存在 `interview_schedules.note`，与候选人可见的 `interviews.comment` 分离。
+- 写入要求 `model.Maintainer` 或更高权限并校验场次所属组织。后端用登录身份确定作者，校验场次和报名 ID。保存时回传 `account` 防止换号误写，`preference` 可填推荐、待定、不推荐或空字符串。只有本人可以读取自己的记录，管理员也不例外。
 
 **新建后修改面试。** 列表“修改”和详情“修改面试”共用 `InterviewForm`。新建走 `POST /interview/add`，修改走新增的 `POST /interview/edit`。编辑提交 `id`、`depart`、`capacity`、`location`、`startAt`、`endAt` 和可选 `comment`。界面以开始时间加持续分钟数计算结束时间，不修改表单和阶段。
 
 - 弹窗打开时复核报名人数，已有报名则锁定部门，提醒管理员重新通知候选人。该提醒不会自动发消息。修改接口校验维护权限、表单和目标部门归属、结束时间不早于开始、容量 1 至 100、去空白后的地点 1 至 50 字，公开说明不超过 65535 字节。
-- 保存时在事务内锁定场次并重算报名数，禁止容量低于已报名人数或有人报名后更换部门。用 GORM `Updates` 指定字段。候选人 `POST /applicant/interview/schedule` 和管理员 `POST /interview/schedule/add` 共用场次锁。管理员手工安排仍保留原有超额能力。重复安排同一场保留原记录，换场成功会替换旧记录。
+- 保存时在事务内锁定场次并重算报名数，禁止容量低于已报名人数或有人报名后更换部门。用 GORM `Updates` 指定字段。候选人 `POST /applicant/interview/schedule` 和管理员 `POST /interview/schedule/add` 共用场次锁。管理员手工安排仍保留原有超额能力。重复安排同一场保留原记录，同轮直接换场时更新原报名的场次。
 - 列表或详情保存成功即重取数据。`BroadcastChannel('rop-interviews')` 通知同源浏览器中的候选人页面按表单重查，另有窗口聚焦及可见页面每 30 秒刷新。跨设备同步有延迟。起止时间跨日、跨年时补充显示结束日期。
 
 ### ⑤ 附件题型从建题到下载
@@ -53,8 +53,9 @@
 ### 迁移与发布顺序
 
 1. **先核对目标库和备份。** [`rop2-api/main.go`](../rop2-api/main.go) 中有原有的 `CountOrg() <= 0` 启动分支，会调用 `ResetDb()`。[`rop2-api/model/db.go`](../rop2-api/model/db.go) 中该函数会删除并重建数据库。正式环境应先确认连接、组织数据和恢复方案，隔离这条初始化路径，严禁以重置数据库代替迁移。
-2. **按实际配置选择迁移方式。** `utils.Cfg.MigrateDb` 启用时，已有 `AutoMigrate` 包含 `Attachment` 和 `InterviewSchedule`。手工管理的已有库应先核对当前表结构，按需执行下面两份脚本。不要在自动迁移已建列后重复执行加列脚本。
-   - [`rop2-api/sql/addInterviewScheduleNote.sql`](../rop2-api/sql/addInterviewScheduleNote.sql) 执行 `ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL`。该语句没有重复执行保护，列不存在时执行一次。存量空值在读取时转为空字符串。
+2. **按实际配置选择迁移方式。** `utils.Cfg.MigrateDb` 启用时，已有 `AutoMigrate` 包含 `Attachment` 和 `InterviewSchedule`。手工管理的已有库应先核对当前表结构，按需执行以下脚本。不要在自动迁移已建列后重复执行加列脚本。
+   - [`rop2-api/sql/addInterviewScheduleNote.sql`](../rop2-api/sql/addInterviewScheduleNote.sql) 执行 `ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL`。该语句没有重复执行保护，列不存在时执行一次。旧备注没有作者，原列保留，不展示或自动归属给任何账号。
+   - [`rop2-api/sql/addInterviewReviews.sql`](../rop2-api/sql/addInterviewReviews.sql) 创建 `interview_reviews`。从旧版升级时先建表并核对外键，再配套更新前后端。移除报名或删除场次不会删除评价。同表单、部门、阶段重新报名后自动恢复。删除表单、部门或候选人实体会级联删除评价。
    - [`rop2-api/sql/addAttachments.sql`](../rop2-api/sql/addAttachments.sql) 通过 `CREATE TABLE IF NOT EXISTS` 创建 `attachments`，使用 InnoDB 和 utf8mb4。若表已经存在，需另行比对字段和索引，脚本不会修正旧结构。
 3. **挂载持久存储后部署后端，再开放前端入口。** 后端进程相对工作目录使用 `./uploads/`。[`rop2-api/Dockerfile`](../rop2-api/Dockerfile) 的运行目录是 `/app`，[`rop2-api/compose.yml`](../rop2-api/compose.yml) 将命名卷 `rop2_uploads` 挂到 `/app/uploads`。确保运行用户有读写权限，备份和恢复要覆盖数据库与文件卷。多实例需要一致的文件视图。
 4. **检查网关和构建边界。** 不把上传目录映射为静态站点。`.gitignore` 和 `.dockerignore` 分别控制 Git 与构建上下文，不提供运行时访问控制。反向代理需允许 10 MiB 文件加 multipart 封装开销。跨域部署还需让前端可读 `Content-Disposition`，否则浏览器端的下载检查可能失败。
@@ -78,7 +79,7 @@
 
 ## 3. 使用边界
 
-- **备注列的后续工作。** 冻结、600 毫秒自动保存、失焦提交和失败重试已实现。当前串行写入只覆盖单个编辑器，多人同时编辑同一条记录时仍可能后写覆盖先写。建议增加版本校验或分面试官记录。页面关闭时的提交属于尽力保存，换场或删除原报名记录前还需明确备注保留策略。
+- **保存边界。** 冻结、600 毫秒自动保存、失焦提交和失败重试已实现。同一账号多窗口编辑仍可能后写覆盖先写。关闭页面时的提交不能保证成功，请确认已保存。
 - **阶段推进与统计。** 索引推进先查后写，服务端 `SetIntents` 按表单和志愿 ID 更新，未把原阶段与场次 ID 作为同一次写入的条件。可增加服务端条件更新与冲突提示。若业务改为按自然人去重，需同步重新定义标签、分页与导出统计口径。
 - **附件安全与运维。** 现有检查不能证明真实文件格式或内容安全。后续建议增加文件签名与结构验证、隔离扫描和病毒检测，对 ZIP 及 Office 压缩容器限制递归层级、解压后体积及异常条目。再按人、组织设置速率与总量配额，记录不含正文的上传下载审计。
 - **草稿与孤立文件。** 前端“删除”先移除当前答案，没有单独的服务端即时删除接口。重传或成功提交可触发相应清理，未提交的草稿、题目删除及数据库与文件系统之间的异常中断仍可能遗留文件。可增加时间字段、过期策略和定期对账，清理前先排除有效引用。

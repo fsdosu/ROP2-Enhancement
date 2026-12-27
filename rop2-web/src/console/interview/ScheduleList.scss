@@ -4,14 +4,82 @@
   gap: 12px;
 
   .candidate-index {
-    flex: 0 0 clamp(168px, 16%, 224px);
+    flex: 0 0 clamp(194px, 18%, 240px);
     overflow-y: auto;
     padding-top: 16px;
 
-    > .ant-typography {
-      display: block;
-      padding: 0 12px 8px;
+    .index-controls {
+      display: grid;
+      gap: 6px;
+      padding: 0 6px 12px;
+      strong {
+        color: var(--ant-color-text);
+      }
+      .ant-select {
+        width: 100%;
+        min-width: 0;
+      }
       color: var(--ant-color-text-secondary);
+    }
+  }
+
+  [data-choice='推荐'] {
+    --choice: var(--ant-color-success-text);
+  }
+  [data-choice='待定'] {
+    --choice: var(--ant-color-warning-text);
+  }
+  [data-choice='不推荐'] {
+    --choice: var(--ant-color-error-text);
+  }
+  .choice-label {
+    display: block;
+    font-size: 12px;
+    color: var(--choice);
+    margin-top: 3px;
+    padding-left: 18px;
+  }
+  .preference-options {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 8px;
+    button {
+      flex: auto;
+      padding: 4px 3px;
+      color: var(--ant-color-text-secondary);
+      border: 1px solid var(--ant-color-border);
+      background: transparent;
+      font-size: 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      &:disabled {
+        cursor: default;
+      }
+      &:enabled:hover,
+      &[aria-pressed='true'] {
+        border-color: var(--choice);
+        color: var(--choice);
+      }
+      &[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--choice) 11%, transparent);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .note-marker {
+    display: inline-block;
+    width: 18px;
+    color: var(--ant-color-text-secondary);
+    &[data-state='已备注'] {
+      color: var(--ant-color-success);
+    }
+    &[data-state='编辑中'] {
+      color: var(--ant-color-primary);
+    }
+    &[data-state='保存失败'] {
+      color: var(--ant-color-error);
     }
   }
 
@@ -97,10 +165,16 @@
       }
     }
 
+    .privacy-hint {
+      padding: 5px 12px 0;
+      font-size: 12px;
+      color: var(--ant-color-text-secondary);
+    }
+
     textarea {
       display: block;
       height: clamp(96px, 32cqh, 260px);
-      max-height: max(64px, 100cqh - 116px);
+      max-height: max(64px, 100cqh - 175px);
       resize: vertical;
       padding: 10px 12px;
       border-radius: 0 0 8px 8px;
@@ -137,4 +211,12 @@
       font-size: 14px;
     }
   }
+}
+
+.private-preview {
+  width: min(280px, 65vw);
+  max-height: min(240px, 45vh);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

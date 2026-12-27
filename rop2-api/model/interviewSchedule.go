@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type InterviewSchedule struct {
@@ -12,7 +13,7 @@ type InterviewSchedule struct {
 
 	ZjuId     PersonId `json:"zjuId" gorm:"type:char(10);uniqueIndex:uni_zjuId_interview"` //学号
 	Interview uint32   `json:"interview" gorm:"not null;uniqueIndex:uni_zjuId_interview"`  //面试id，同样指定了此次面试安排归属组织、表单、部门、阶段
-	Note      *string  `json:"-" gorm:"type:text"`                                         //仅后台可见，区别于整场面试的公开说明
+	Note      *string  `json:"-" gorm:"type:text"`                                         //历史共享备注，不再读写
 
 	CreateAt time.Time `json:"createAt" gorm:"not null;autoCreateTime"`
 	UpdateAt time.Time `json:"updateAt" gorm:"not null;autoUpdateTime"`
@@ -26,30 +27,70 @@ func GetScheduledIds(interviewId uint32) []PersonId {
 }
 
 type ScheduleNote struct {
-	Id    uint32   `json:"id"`
-	ZjuId PersonId `json:"zjuId"`
-	Note  string   `json:"note"`
+	Id         uint32   `json:"id"`
+	ZjuId      PersonId `json:"zjuId"`
+	Note       string   `json:"note"`
+	Preference string   `json:"preference"`
+	Restored   bool     `json:"restored"`
 }
 
-func GetScheduleNotes(interviewId uint32) ([]ScheduleNote, error) {
+// 评价属于同一轮的候选人和作者。LastScheduleId 仅用于提示恢复，不关联报名外键。
+type InterviewReview struct {
+	Form           uint32   `gorm:"primaryKey;autoIncrement:false"`
+	Depart         uint32   `gorm:"primaryKey;autoIncrement:false"`
+	Step           StepType `gorm:"primaryKey;autoIncrement:false"`
+	ZjuId          PersonId `gorm:"primaryKey;type:char(10)"`
+	AuthorId       string   `gorm:"primaryKey;type:varbinary(40)"`
+	LastScheduleId uint32   `gorm:"not null"`
+	Note           string   `gorm:"type:text;not null"`
+	Preference     string   `gorm:"type:varchar(16);not null;default:''"`
+}
+
+func GetScheduleNotes(interviewId uint32, author string) ([]ScheduleNote, error) {
 	rows := make([]ScheduleNote, 0)
-	err := db.Model(&InterviewSchedule{}).
-		Select("id, zju_id, COALESCE(note, '') AS note").
-		Where("interview = ?", interviewId).Order("zju_id").Scan(&rows).Error
+	err := db.Table("interview_schedules AS s").
+		Select("s.id, s.zju_id, COALESCE(n.note, '') AS note, COALESCE(n.preference, '') AS preference, COALESCE(n.last_schedule_id <> s.id, 0) AS restored").
+		Joins("JOIN interviews AS i ON i.id = s.interview").
+		Joins("LEFT JOIN interview_reviews AS n ON n.form = i.form AND n.depart = i.depart AND n.step = i.step AND n.zju_id = s.zju_id AND n.author_id = ?", author).
+		Where("s.interview = ?", interviewId).Order("s.zju_id").Scan(&rows).Error
 	return rows, err
 }
 
-func UpdateScheduleNote(interviewId, scheduleId uint32, note string) (bool, error) {
-	// 同时限定场次和报名记录，防止旧页面写入已移除后重新添加的记录。
-	query := db.Model(&InterviewSchedule{}).Where("interview = ? AND id = ?", interviewId, scheduleId)
-	res := query.Session(&gorm.Session{}).Update("note", note)
-	if res.Error != nil || res.RowsAffected > 0 {
-		return res.RowsAffected > 0, res.Error
+func UpdateScheduleNote(interviewId, scheduleId uint32, author, note string, preference *string) (bool, error) {
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// 锁定并核对当前报名，拒绝移除前打开的旧页面写入。
+		var scope struct {
+			Form, Depart uint32
+			Step         StepType
+			ZjuId        PersonId
+		}
+		if err := tx.Table("interview_schedules AS s").Joins("JOIN interviews AS i ON i.id = s.interview").
+			Select("i.form, i.depart, i.step, s.zju_id").Clauses(clause.Locking{Strength: "SHARE"}).
+			Where("s.interview = ? AND s.id = ?", interviewId, scheduleId).Take(&scope).Error; err != nil {
+			return err
+		}
+		row := InterviewReview{Form: scope.Form, Depart: scope.Depart, Step: scope.Step, ZjuId: scope.ZjuId, AuthorId: author, LastScheduleId: scheduleId, Note: note}
+		columns := []string{"note", "last_schedule_id"}
+		// 兼容只提交文字的旧页面，不覆盖已保存的意向。
+		if preference != nil {
+			row.Preference = *preference
+			columns = append(columns, "preference")
+		}
+		if note == "" {
+			query := tx.Where("form = ? AND depart = ? AND step = ? AND zju_id = ? AND author_id = ?", scope.Form, scope.Depart, scope.Step, scope.ZjuId, author)
+			if preference == nil {
+				return query.Model(&InterviewReview{}).Updates(map[string]any{"note": "", "last_schedule_id": scheduleId}).Error
+			}
+			if *preference == "" {
+				return query.Delete(&InterviewReview{}).Error
+			}
+		}
+		return tx.Clauses(clause.OnConflict{DoUpdates: clause.AssignmentColumns(columns)}).Create(&row).Error
+	})
+	if err == gorm.ErrRecordNotFound {
+		return false, nil
 	}
-	// MySQL 重复写入相同值时可能返回 0 行。
-	var count int64
-	err := query.Count(&count).Error
-	return count > 0, err
+	return err == nil, err
 }
 
 func DeleteInterviewSchedule(interviewId uint32, zjuId PersonId) {
@@ -116,9 +157,18 @@ func AssignInterviewSchedule(target Interview, previous *Interview, zjuId Person
 			if previous.Id == iv.Id {
 				return nil
 			}
-			if err := tx.Where("interview = ? AND zju_id = ?", previous.Id, zjuId).Delete(&InterviewSchedule{}).Error; err != nil {
-				return err
+			// 同一志愿直接换场，保持报名主键及所有作者的私人记录。
+			if previous.Form != iv.Form || previous.Depart != iv.Depart || previous.Step != iv.Step {
+				return ErrInterviewChanged
 			}
+			moved := tx.Model(&InterviewSchedule{}).Where("interview = ? AND zju_id = ?", previous.Id, zjuId).Update("interview", iv.Id)
+			if moved.Error != nil {
+				return moved.Error
+			}
+			if moved.RowsAffected != 1 {
+				return ErrInterviewChanged
+			}
+			return nil
 		}
 		return addInterviewSchedule(tx, iv.Id, zjuId)
 	})
