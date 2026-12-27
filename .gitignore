@@ -1,0 +1,13 @@
+.local/
+node_modules/
+dist/
+uploads/
+.env*
+config.yml
+client.ini
+local.demo.ts
+local.entry.ts
+*.log
+*.exe
+*.bak
+.vscode/

@@ -1,0 +1,10 @@
+Addr: "127.0.0.1:8080"
+DSN: "USER:PASSWORD@tcp(localhost:3306)/rop2?parseTime=true"
+MutipleChoicesRedirect: "http://localhost:5173/login/choice"
+LoginCallbackRegex: "^http://localhost:5173(/.*)?$"
+IdentityKey: "REPLACE_WITH_RANDOM_KEY"
+TokenRefreshAfter: "2m"  # 2分钟
+TokenDuration: "24h"     # 24小时
+CORSAllowOrigins: 
+  - "http://localhost:5173"
+MigrateDb: false

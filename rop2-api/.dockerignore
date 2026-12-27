@@ -1,0 +1,10 @@
+.vscode
+.git
+*ignore
+
+*.md
+
+Dockerfile
+
+*.bat
+*.sh

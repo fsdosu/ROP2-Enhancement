@@ -1,0 +1,69 @@
+.layout {
+  width: 100vw;
+  height: 100vh;
+
+  .sider {
+    padding: 0;
+    max-height: 100%;
+
+    .menu {
+      max-height: calc(100% - var(--ant-layout-trigger-height));
+      overflow: auto;
+    }
+  }
+
+  .main {
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .title-bar {
+      flex: 0 0 auto;
+      z-index: 20; //确保阴影显示在content上
+      padding: 1em 1.6em;
+      background-color: var(--ant-layout-light-sider-bg);
+      box-shadow: 0 1px 6px color-mix(in srgb, var(--ant-color-text) 15%, transparent);
+
+      .title {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        .major {
+          font-size: 1.3em;
+        }
+
+        .minor {
+          color: var(--ant-color-text-secondary);
+          font-size: 0.9em;
+        }
+      }
+
+      .current-activity {
+        flex: 0 1.5 auto;
+      }
+
+      .user-area {
+        max-width: 12em;
+        cursor: pointer;
+
+        .avatar {
+          flex: 0 0 auto;
+          margin-right: 0.35em;
+        }
+
+        .username {
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          overflow: hidden;
+        }
+      }
+    }
+
+    .content {
+      flex: 1 1 auto;
+      padding: 0.4em 1em;
+      overflow: auto;
+    }
+  }
+}
