@@ -1,5 +1,7 @@
 # 求是潮纳新开放系统 · ROP2 功能改进
 
+## [▶ 打开在线展示，观看视频和功能演示](https://fsdosu.github.io/ROP2-Enhancement/)
+
 [90 秒概览](demo/overview.mp4)　·　[完整演示 05:33](demo/full.mp4)　·　[视频时间轴](demo/README.md)　·　[改动清单](docs/CHANGES.md)　·　[技术说明](docs/TECHNICAL.md)
 
 一次纳新中，负责人要随时掌握各部门的筛选进度，面试时还要对照报名表、简历和备注。本次在求是潮 ROP2 的基础上，围绕这些操作改进了报名、筛选和面试流程。
