@@ -3,10 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f8fa;color:#163049;font:16px/1.85 "Microsoft YaHei",sans-serif}main,nav{width:min(1060px,92%);margin:auto}header{background:#0c2338;color:white}nav{padding:15px 0;display:flex;align-items:center;gap:4%;flex-wrap:wrap}nav b{margin-right:auto;font:700 21px monospace;color:#68edd2}nav a{color:white;font-size:14px}a{color:#006e85;text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3{line-height:1.45}h1{font-size:clamp(24px,4vw,39px);margin:36px 0 12px}h2{padding-top:24px;border-top:1px solid #d5e0e7;margin-top:40px;font-size:23px}p{max-width:900px}article{padding-bottom:60px}#player{display:grid;grid-template-columns:1fr 192px;gap:12px;background:#0c2338;padding:12px;border-radius:14px;margin:24px 0}video,img{width:100%;display:block;border-radius:6px}video{aspect-ratio:16/9;background:#071926;align-self:center}aside{display:flex;flex-direction:column;justify-content:center;gap:4px}button{font:14px/1.55 inherit;font-family:inherit;font-size:14px;background:none;border:0;color:white;text-align:left;padding:9px 12px;cursor:pointer;border-radius:6px}button:hover,button.on{background:#68edd2;color:#09283a}small{color:#9eb5c7;margin:8px 12px}blockquote{margin:18px 0;padding:1px 20px;border-left:4px solid #15aa97;background:#e8f5f4;font-size:14px}table{border-collapse:collapse;width:100%;background:white;font-size:14px}th,td{border:1px solid #d6e1ea;text-align:left;padding:10px;vertical-align:top}th{background:#e7eff4}code{overflow-wrap:anywhere;background:#eaf0f4}img{cursor:zoom-in;border:1px solid #dae3ec}.scroll{overflow:auto}article:not(#home) table{min-width:760px}article:not(#home) td:nth-child(2){width:34%}dialog{padding:0;border:0;width:min(96vw,1700px)}dialog::backdrop{background:#071827dc}dialog img{cursor:zoom-out;max-height:92vh;object-fit:contain}
 @media(max-width:820px){#player{grid-template-columns:1fr}aside{flex-flow:row wrap}small{width:100%}button{font-size:12px;padding:5px}nav{gap:12px}nav a{font-size:12px}}
+.review-link{display:inline-block;padding:7px 15px;background:#d8f7f0;color:#075b56;border-radius:8px;font-weight:600;margin:0 0 3px}
+#reviews{scroll-margin-top:16px}#reviews span{font-size:15px;color:#006e75;white-space:nowrap;margin-left:12px}#review-film{margin:14px 0 8px;border-radius:10px} .review-time{font-size:14px;color:#426079;line-height:1.9;margin:8px 0 16px}
 </style>
 <header><nav><b>ROP / 02</b><a href="#home">功能展示</a><a href="#changes">改动清单</a><a href="#tech">技术说明</a></nav></header>
 <main><article id="home"><h1>求是潮纳新开放系统 · 功能改进</h1>
 <p>一次纳新中，负责人要随时掌握各部门的筛选进度，面试时还要对照报名表、简历和备注。本次在求是潮 ROP2 的基础上，围绕这些操作改进了报名、筛选和面试流程。</p>
+<a class="review-link" href="#reviews">▶　单独观看面试备注演示　00:59</a>
 <section id="player"><video controls playsinline preload="metadata" poster="docs/images/counts.jpg" src="demo/overview.mp4"></video><aside><button class="on" onclick="playAt(-1,this)">▶　90 秒概览</button><small>完整版　05:33　/　选段</small><button onclick="playAt(0,this)">00:00　表单预览</button><button onclick="playAt(19,this)">00:19　候选人管理</button><button onclick="playAt(81,this)">01:21　面试安排</button><button onclick="playAt(173,this)">02:53　单场面试</button><button onclick="playAt(258,this)">04:18　附件上传</button><button onclick="playAt(312,this)">05:12　上传校验</button></aside></section>
 <blockquote>
 <p>录屏使用本地模拟数据。画面中的学号、手机号用于演示，二维码指向本机。查看视频和截图无需启动系统。</p>
@@ -14,9 +17,11 @@
 <h2>候选人推进后，两个阶段的人数一起更新</h2>
 <p>过去需要逐个打开阶段查看人数。现在，选好部门就能看到六个阶段的志愿数。将一条志愿从“已填表”推进到“阶段一”后，前者减一，后者加一。一个人填报多个部门时，每条志愿分别计数。</p>
 <p><img src="docs/images/counts.jpg" alt="候选人管理页的部门筛选、阶段计数和名单" /></p>
-<h2>每位面试官独立记录评价</h2>
+<h2 id="reviews">面试备注与个人意向<span>单独演示 · 00:59</span></h2>
+<video id="review-film" aria-label="面试备注与个人意向演示" controls playsinline preload="metadata" poster="demo/reviews.jpg" src="demo/reviews.mp4"></video>
+<p class="review-time">00:00　私人备注　 ·　00:13　个人意向　 ·　00:24　筛选预览　 ·　00:34　个人导出　 ·　00:42　同轮恢复　　<a href="demo/reviews.mp4" download>下载 MP4</a></p>
 <p>面试官可以按个人意向和备注状态筛选名单，悬停姓名预览自己的评价。右侧的“推荐、待定、不推荐”仅自己可见，不影响晋级。管理员也只能查看自己的评价。</p>
-<p>在同一表单、部门和阶段内，换场或移除后重新报名会恢复已保存的评价。“导出我的评价”只包含本人对本场候选人的评价，普通答卷导出不含私人内容。下图和视频展示的是早期界面。</p>
+<p>在同一表单、部门和阶段内，换场或移除后重新报名会恢复已保存的评价。“导出我的评价”只包含本人对本场候选人的评价，普通答卷导出不含私人内容。下图和原版录屏展示的是早期界面。</p>
 <p><img src="docs/images/notes.jpg" alt="单场面试的右侧备注栏与已保存提示" /></p>
 <h2>候选人选一场，负责人可以调整安排</h2>
 <p>页面明确提示候选人只选一个场次，时间不合适时联系纳新负责人。已有两人报名时，负责人仍可调整时间和地点，但不能把容量改为一人。调整后需另行通知候选人。</p>
@@ -443,6 +448,11 @@
 <dialog><img alt="放大查看"></dialog><script>
 const v=document.querySelector('video'),d=document.querySelector('dialog');
 function playAt(t,b){let url=t<0?'demo/overview.mp4':'demo/full.mp4';if(v.getAttribute('src')!==url)v.src=url;v.currentTime=Math.max(0,t);v.play();document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
-function route(){let id=location.hash.slice(1);if(!['tech','changes'].includes(id))id='home';document.querySelectorAll('article').forEach(a=>a.hidden=a.id!==id);if(id!=='home')v.pause();window.scrollTo(0,0)}
+const reviewFilm=document.getElementById('review-film');
+reviewFilm.addEventListener('play',()=>v.pause());
+v.addEventListener('play',()=>reviewFilm.pause());
+function showReview(){document.getElementById('reviews').scrollIntoView({block:'start'})}
+window.addEventListener('load',()=>{if(location.hash==='#reviews')showReview()});
+function route(){let id=location.hash.slice(1);if(!['tech','changes'].includes(id))id='home';document.querySelectorAll('article').forEach(a=>a.hidden=a.id!==id);if(id!=='home'){v.pause();reviewFilm.pause()}if(location.hash==='#reviews')showReview();else window.scrollTo(0,0)}
 window.onhashchange=route;route();document.querySelectorAll('main img').forEach(i=>i.onclick=()=>{d.firstElementChild.src=i.src;d.showModal()});d.onclick=()=>d.close()
 </script></html>

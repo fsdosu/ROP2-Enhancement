@@ -2,7 +2,7 @@
 
 ## [▶ 打开在线展示，观看视频和功能演示](https://fsdosu.github.io/ROP2-Enhancement/)
 
-[90 秒概览](demo/overview.mp4)　·　[完整演示 05:33](demo/full.mp4)　·　[视频时间轴](demo/README.md)　·　[改动清单](docs/CHANGES.md)　·　[技术说明](docs/TECHNICAL.md)
+[面试备注单独演示 00:59](https://fsdosu.github.io/ROP2-Enhancement/#reviews)　·　[90 秒概览](demo/overview.mp4)　·　[完整演示 05:33](demo/full.mp4)　·　[视频时间轴](demo/README.md)　·　[改动清单](docs/CHANGES.md)　·　[技术说明](docs/TECHNICAL.md)
 
 一次纳新中，负责人要随时掌握各部门的筛选进度，面试时还要对照报名表、简历和备注。本次在求是潮 ROP2 的基础上，围绕这些操作改进了报名、筛选和面试流程。
 
@@ -16,9 +16,11 @@
 
 ## 每位面试官独立记录评价
 
+[▶ 观看面试备注与个人意向演示](https://fsdosu.github.io/ROP2-Enhancement/#reviews) · [下载 MP4](demo/reviews.mp4)
+
 面试官可以按个人意向和备注状态筛选名单，悬停姓名预览自己的评价。右侧的“推荐、待定、不推荐”仅自己可见，不影响晋级。管理员也只能查看自己的评价。
 
-在同一表单、部门和阶段内，换场或移除后重新报名会恢复已保存的评价。“导出我的评价”只包含本人对本场候选人的评价，普通答卷导出不含私人内容。下图和视频展示的是早期界面。
+在同一表单、部门和阶段内，换场或移除后重新报名会恢复已保存的评价。“导出我的评价”只包含本人对本场候选人的评价，普通答卷导出不含私人内容。下图和原版录屏展示的是早期界面。
 
 ![单场面试的右侧备注栏与已保存提示](docs/images/notes.jpg)
 
