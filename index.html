@@ -16,8 +16,9 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <h2>候选人推进后，两个阶段的人数一起更新</h2>
 <p>过去需要逐个打开阶段查看人数。现在，选好部门就能看到六个阶段的志愿数。将一条志愿从“已填表”推进到“阶段一”后，前者减一，后者加一。一个人填报多个部门时，每条志愿分别计数。</p>
 <p><img src="docs/images/counts.jpg" alt="候选人管理页的部门筛选、阶段计数和名单" /></p>
-<h2>面试官可以边看答卷边写备注</h2>
-<p>点击左侧姓名即可定位到对应答卷。右侧备注栏保持可见，停止输入 600 毫秒后自动保存，并显示保存状态。面试官还可以按名单顺序导出本场答卷，或直接推进候选人。</p>
+<h2>每位面试官独立记录评价</h2>
+<p>面试官可以按个人意向和备注状态筛选名单，悬停姓名预览自己的评价。右侧的“推荐、待定、不推荐”仅自己可见，不影响晋级。管理员也只能查看自己的评价。</p>
+<p>在同一表单、部门和阶段内，换场或移除后重新报名会恢复已保存的评价。“导出我的评价”只包含本人对本场候选人的评价，普通答卷导出不含私人内容。下图和视频展示的是早期界面。</p>
 <p><img src="docs/images/notes.jpg" alt="单场面试的右侧备注栏与已保存提示" /></p>
 <h2>候选人选一场，负责人可以调整安排</h2>
 <p>页面明确提示候选人只选一个场次，时间不合适时联系纳新负责人。已有两人报名时，负责人仍可调整时间和地点，但不能把容量改为一人。调整后需另行通知候选人。</p>
@@ -63,12 +64,12 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 </tr>
 </tbody>
 </table></div>
-<p>保留原项目的 <a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/LICENSE">GNU AGPL v3 许可证</a> 和模块说明。展示仓库按上游版本重新整理基线，略去编辑器配置及原仓库自动化文件，并将示例连接信息和密钥改为占位符。业务改动共涉及 38 个文件。</p>
+<p>保留原项目的 <a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/LICENSE">GNU AGPL v3 许可证</a> 和模块说明。展示仓库按上游版本重新整理基线，略去编辑器配置及原仓库自动化文件，并将示例连接信息和密钥改为占位符。</p>
 <p>本仓库用于成果展示，未包含演示登录入口、数据库和上传材料。请勿直接连接现有业务库启动后端。原有初始化逻辑在查不到组织时可能重建数据库，详见<a href="#tech">数据库说明</a>。</p>
 </article>
 <article hidden id="changes"><h1>改动清单</h1>
 <p><a href="#home">返回首页</a> · <a href="#tech">技术说明</a></p>
-<p>本次前后端各涉及 19 个文件，合计修改 27 个、新增 11 个。点击下表中的文件名可查看源码。对照本地提交 <code>a300252</code> 与 <code>effce69</code> 可查看业务改动，演示素材和说明文档单独提交。</p>
+<p>点击文件名可查看源码。下表包含首版功能和后续的私人评价更新。</p>
 <h2>五项需求</h2>
 <div class="scroll"><table>
 <thead>
@@ -101,7 +102,7 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <tr>
 <td>④</td>
 <td>单场面试页交互与导出优化</td>
-<td>查人、推进、记录评价、导出和改场次分散。按姓名定位，支持逐人备注、整场 CSV 及已建面试修改。</td>
+<td>查人、推进、记录评价、导出和改场次分散。按姓名定位，支持私人评价、同轮恢复、独立导出和修改面试。</td>
 <td>前后端全栈</td>
 </tr>
 <tr>
@@ -182,13 +183,19 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <td>④ 备注</td>
 <td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/ScheduleNoteEditor.tsx"><code>rop2-web/src/console/interview/ScheduleNoteEditor.tsx</code></a></td>
 <td>新增</td>
-<td>按面试报名记录编辑，防抖、串行写入，显示只读、保存状态和重试。</td>
+<td>记录个人意向和备注，显示恢复提示、保存状态和重试入口。</td>
 </tr>
 <tr>
 <td>④ 备注</td>
 <td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a></td>
 <td>新增</td>
 <td>为已有的 <code>interview_schedules</code> 表增加可空文本列 <code>note</code>。</td>
+</tr>
+<tr>
+<td>④ 私人评价</td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewReviews.sql"><code>rop2-api/sql/addInterviewReviews.sql</code></a></td>
+<td>新增</td>
+<td>创建独立的私人评价表，支持同轮重新报名恢复。</td>
 </tr>
 <tr>
 <td>④ 备注与改场</td>
@@ -200,7 +207,7 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <td>④ 备注与改场</td>
 <td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/interviewSchedule.go"><code>rop2-api/model/interviewSchedule.go</code></a></td>
 <td>修改</td>
-<td>保存单条报名备注，报名和手动调整时锁定场次并检查部门变化。</td>
+<td>按表单、部门、阶段、候选人和作者保存评价，校验当前报名。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
@@ -375,16 +382,16 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <li>推进前用 <code>GET /result/intents</code> 按表单、部门、阶段和学号查找志愿，再比对学号、部门和面试开始时间。匹配后复用 <code>getNextStep</code> 和 <code>POST /result/set</code>，阶段一进入阶段二，阶段二进入已录取。历史名单可能保留已拒绝或已推进的人员，匹配失败时提示并停止。相同开始时间不能唯一标识场次，竞态处理见第 5 节。</li>
 <li>“导出表格”替换“选中全部”。空名单或答卷不全时禁用。导出姓名、学号、手机号及所有题目，<strong>不带面试官私有备注</strong>。单场导出对可能被识别为公式的单元格增加单引号前缀，复用 <code>toCsv</code> 处理引号与换行，在 Blob 前加 UTF-8 BOM（<code>\uFEFF</code>），通过 <code>downloadBlob</code> 下载。</li>
 </ul>
-<p><strong>右侧备注与权限。</strong> 默认 <code>GET /interview/schedule?id=…</code> 仍返回学号数组。传 <code>withNotes=true</code> 后返回 <code>{schedules, canEdit}</code>，每条包含 <code>id</code>、<code>zjuId</code>、<code>note</code>。这里的 <code>id</code> 是报名记录 ID。前端只向具有编辑权限的用户开放输入框，其他用户只读。</p>
+<p><strong>右侧备注与权限。</strong> 默认 <code>GET /interview/schedule?id=…</code> 仍返回学号数组。传 <code>withNotes=true</code> 后返回 <code>{account, schedules, canEdit}</code>，每条包含 <code>id</code>、<code>zjuId</code>、<code>note</code>、<code>preference</code>、<code>restored</code>。这里的 <code>id</code> 是报名记录 ID。前端只向具有编辑权限的用户开放输入框，其他用户只读。</p>
 <ul>
 <li>右侧输入框放在每份答卷的网格内，<code>.interview-sheets</code> 为滚动容器，<code>.schedule-note</code> 使用 <code>position: sticky</code> 和 <code>top: 16px</code>。阅读当前答卷时吸顶，滚到下一位后切换相应备注。</li>
 <li>停输 600 毫秒、失焦、页面离开事件 <code>pagehide</code> 或组件卸载时尝试提交。每条记录串行保存，保存中继续编辑时保留最新值，失败可重试。<code>POST /interview/schedule/note</code> 的 <code>id</code> 为场次 ID，<code>scheduleId</code> 为报名记录 ID，<code>note</code> 最多 16000 字符，可用空字符串清空。</li>
-<li>写入要求 <code>model.Maintainer</code> 或更高权限并校验场次所属组织。更新同时限定 <code>interview</code> 和记录 <code>id</code>，避免旧页面写到重新添加的报名记录上。相同值写入影响零行时会复核记录是否仍存在。私有评价保存在 <code>interview_schedules.note</code>，与候选人可见的 <code>interviews.comment</code> 分离。</li>
+<li>写入要求 <code>model.Maintainer</code> 或更高权限并校验场次所属组织。后端用登录身份确定作者，校验场次和报名 ID。保存时回传 <code>account</code> 防止换号误写，<code>preference</code> 可填推荐、待定、不推荐或空字符串。只有本人可以读取自己的记录，管理员也不例外。</li>
 </ul>
 <p><strong>新建后修改面试。</strong> 列表“修改”和详情“修改面试”共用 <code>InterviewForm</code>。新建走 <code>POST /interview/add</code>，修改走新增的 <code>POST /interview/edit</code>。编辑提交 <code>id</code>、<code>depart</code>、<code>capacity</code>、<code>location</code>、<code>startAt</code>、<code>endAt</code> 和可选 <code>comment</code>。界面以开始时间加持续分钟数计算结束时间，不修改表单和阶段。</p>
 <ul>
 <li>弹窗打开时复核报名人数，已有报名则锁定部门，提醒管理员重新通知候选人。该提醒不会自动发消息。修改接口校验维护权限、表单和目标部门归属、结束时间不早于开始、容量 1 至 100、去空白后的地点 1 至 50 字，公开说明不超过 65535 字节。</li>
-<li>保存时在事务内锁定场次并重算报名数，禁止容量低于已报名人数或有人报名后更换部门。用 GORM <code>Updates</code> 指定字段。候选人 <code>POST /applicant/interview/schedule</code> 和管理员 <code>POST /interview/schedule/add</code> 共用场次锁。管理员手工安排仍保留原有超额能力。重复安排同一场保留原记录，换场成功会替换旧记录。</li>
+<li>保存时在事务内锁定场次并重算报名数，禁止容量低于已报名人数或有人报名后更换部门。用 GORM <code>Updates</code> 指定字段。候选人 <code>POST /applicant/interview/schedule</code> 和管理员 <code>POST /interview/schedule/add</code> 共用场次锁。管理员手工安排仍保留原有超额能力。重复安排同一场保留原记录，同轮直接换场时更新原报名的场次。</li>
 <li>列表或详情保存成功即重取数据。<code>BroadcastChannel('rop-interviews')</code> 通知同源浏览器中的候选人页面按表单重查，另有窗口聚焦及可见页面每 30 秒刷新。跨设备同步有延迟。起止时间跨日、跨年时补充显示结束日期。</li>
 </ul>
 <h3>⑤ 附件题型从建题到下载</h3>
@@ -399,9 +406,10 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 <h3>迁移与发布顺序</h3>
 <ol>
 <li><strong>先核对目标库和备份。</strong> <a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/main.go"><code>rop2-api/main.go</code></a> 中有原有的 <code>CountOrg() &lt;= 0</code> 启动分支，会调用 <code>ResetDb()</code>。<a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a> 中该函数会删除并重建数据库。正式环境应先确认连接、组织数据和恢复方案，隔离这条初始化路径，严禁以重置数据库代替迁移。</li>
-<li><strong>按实际配置选择迁移方式。</strong> <code>utils.Cfg.MigrateDb</code> 启用时，已有 <code>AutoMigrate</code> 包含 <code>Attachment</code> 和 <code>InterviewSchedule</code>。手工管理的已有库应先核对当前表结构，按需执行下面两份脚本。不要在自动迁移已建列后重复执行加列脚本。
+<li><strong>按实际配置选择迁移方式。</strong> <code>utils.Cfg.MigrateDb</code> 启用时，已有 <code>AutoMigrate</code> 包含 <code>Attachment</code> 和 <code>InterviewSchedule</code>。手工管理的已有库应先核对当前表结构，按需执行以下脚本。不要在自动迁移已建列后重复执行加列脚本。
 <ul>
-<li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a> 执行 <code>ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL</code>。该语句没有重复执行保护，列不存在时执行一次。存量空值在读取时转为空字符串。</li>
+<li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a> 执行 <code>ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL</code>。该语句没有重复执行保护，列不存在时执行一次。旧备注没有作者，原列保留，不展示或自动归属给任何账号。</li>
+<li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewReviews.sql"><code>rop2-api/sql/addInterviewReviews.sql</code></a> 创建 <code>interview_reviews</code>。从旧版升级时先建表并核对外键，再配套更新前后端。移除报名或删除场次不会删除评价。同表单、部门、阶段重新报名后自动恢复。删除表单、部门或候选人实体会级联删除评价。</li>
 <li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a> 通过 <code>CREATE TABLE IF NOT EXISTS</code> 创建 <code>attachments</code>，使用 InnoDB 和 utf8mb4。若表已经存在，需另行比对字段和索引，脚本不会修正旧结构。</li>
 </ul>
 </li>
@@ -426,7 +434,7 @@ nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(
 </ul>
 <h2>3. 使用边界</h2>
 <ul>
-<li><strong>备注列的后续工作。</strong> 冻结、600 毫秒自动保存、失焦提交和失败重试已实现。当前串行写入只覆盖单个编辑器，多人同时编辑同一条记录时仍可能后写覆盖先写。建议增加版本校验或分面试官记录。页面关闭时的提交属于尽力保存，换场或删除原报名记录前还需明确备注保留策略。</li>
+<li><strong>保存边界。</strong> 冻结、600 毫秒自动保存、失焦提交和失败重试已实现。同一账号多窗口编辑仍可能后写覆盖先写。关闭页面时的提交不能保证成功，请确认已保存。</li>
 <li><strong>阶段推进与统计。</strong> 索引推进先查后写，服务端 <code>SetIntents</code> 按表单和志愿 ID 更新，未把原阶段与场次 ID 作为同一次写入的条件。可增加服务端条件更新与冲突提示。若业务改为按自然人去重，需同步重新定义标签、分页与导出统计口径。</li>
 <li><strong>附件安全与运维。</strong> 现有检查不能证明真实文件格式或内容安全。后续建议增加文件签名与结构验证、隔离扫描和病毒检测，对 ZIP 及 Office 压缩容器限制递归层级、解压后体积及异常条目。再按人、组织设置速率与总量配额，记录不含正文的上传下载审计。</li>
 <li><strong>草稿与孤立文件。</strong> 前端“删除”先移除当前答案，没有单独的服务端即时删除接口。重传或成功提交可触发相应清理，未提交的草稿、题目删除及数据库与文件系统之间的异常中断仍可能遗留文件。可增加时间字段、过期策略和定期对账，清理前先排除有效引用。</li>
