@@ -3,11 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f8fa;color:#163049;font:16px/1.85 "Microsoft YaHei",sans-serif}main,nav{width:min(1060px,92%);margin:auto}header{background:#0c2338;color:white}nav{padding:15px 0;display:flex;align-items:center;gap:4%;flex-wrap:wrap}nav b{margin-right:auto;font:700 21px monospace;color:#68edd2}nav a{color:white;font-size:14px}a{color:#006e85;text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3{line-height:1.45}h1{font-size:clamp(24px,4vw,39px);margin:36px 0 12px}h2{padding-top:24px;border-top:1px solid #d5e0e7;margin-top:40px;font-size:23px}p{max-width:900px}article{padding-bottom:60px}#player{display:grid;grid-template-columns:1fr 192px;gap:12px;background:#0c2338;padding:12px;border-radius:14px;margin:24px 0}video,img{width:100%;display:block;border-radius:6px}video{aspect-ratio:16/9;background:#071926;align-self:center}aside{display:flex;flex-direction:column;justify-content:center;gap:4px}button{font:14px/1.55 inherit;font-family:inherit;font-size:14px;background:none;border:0;color:white;text-align:left;padding:9px 12px;cursor:pointer;border-radius:6px}button:hover,button.on{background:#68edd2;color:#09283a}small{color:#9eb5c7;margin:8px 12px}blockquote{margin:18px 0;padding:1px 20px;border-left:4px solid #15aa97;background:#e8f5f4;font-size:14px}table{border-collapse:collapse;width:100%;background:white;font-size:14px}th,td{border:1px solid #d6e1ea;text-align:left;padding:10px;vertical-align:top}th{background:#e7eff4}code{overflow-wrap:anywhere;background:#eaf0f4}img{cursor:zoom-in;border:1px solid #dae3ec}.scroll{overflow:auto}article:not(#home) table{min-width:760px}article:not(#home) td:nth-child(2){width:34%}dialog{padding:0;border:0;width:min(96vw,1700px)}dialog::backdrop{background:#071827dc}dialog img{cursor:zoom-out;max-height:92vh;object-fit:contain}
 @media(max-width:820px){#player{grid-template-columns:1fr}aside{flex-flow:row wrap}small{width:100%}button{font-size:12px;padding:5px}nav{gap:12px}nav a{font-size:12px}}
-</style>
-<header><nav><b>ROP / 02</b><a href="#home">功能展示</a><a href="#changes">改动清单</a><a href="#tech">技术说明</a></nav></header>
+nav b{white-space:nowrap}video{min-width:0}#player{grid-template-columns:minmax(0,1fr) 192px}
+@media(max-width:820px){#player{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}aside button:first-child,aside small{grid-column:1/-1}aside small{width:auto}button{font-size:14px;min-height:42px;text-align:center}nav{justify-content:space-between;gap:6px}nav b{font-size:16px}nav a{font-size:12px}#home table{table-layout:fixed}#home td{overflow-wrap:anywhere;padding:5px}article{overflow-wrap:anywhere}}
+@media(max-width:380px){nav b{display:none}}</style>
+<header><nav><b>ROP / 02</b><a href="#home">功能展示</a><a href="#changes">改动清单</a><a href="#tech">技术说明</a><a href="https://github.com/fsdosu/ROP2-Enhancement">GitHub ↗</a></nav></header>
 <main><article id="home"><h1>求是潮纳新开放系统 · 功能改进</h1>
 <p>一次纳新中，负责人要随时掌握各部门的筛选进度，面试时还要对照报名表、简历和备注。本次在求是潮 ROP2 的基础上，围绕这些操作改进了报名、筛选和面试流程。</p>
-<section id="player"><video controls playsinline preload="metadata" poster="docs/images/counts.jpg" src="demo/overview.mp4"></video><aside><button class="on" onclick="playAt(-1,this)">▶　90 秒概览</button><small>完整版　05:33　/　选段</small><button onclick="playAt(0,this)">00:00　表单预览</button><button onclick="playAt(19,this)">00:19　候选人管理</button><button onclick="playAt(81,this)">01:21　面试安排</button><button onclick="playAt(173,this)">02:53　单场面试</button><button onclick="playAt(258,this)">04:18　附件上传</button><button onclick="playAt(312,this)">05:12　上传校验</button></aside></section>
+<section id="player"><video controls playsinline preload="metadata" poster="docs/images/counts.jpg" src="demo/overview.mp4"></video><aside><button class="on" onclick="playAt(-1,this)">▶　90 秒概览</button><small>完整版 05:33 · 点击章节播放</small><button onclick="playAt(0,this)">00:00　表单预览</button><button onclick="playAt(19,this)">00:19　候选人管理</button><button onclick="playAt(81,this)">01:21　面试安排</button><button onclick="playAt(173,this)">02:53　单场面试</button><button onclick="playAt(258,this)">04:18　附件上传</button><button onclick="playAt(312,this)">05:12　上传校验</button></aside></section>
 <blockquote>
 <p>录屏使用本地模拟数据。画面中的学号、手机号用于演示，二维码指向本机。查看视频和截图无需启动系统。</p>
 </blockquote>
@@ -52,16 +54,16 @@
 <tr>
 <td>React / TypeScript</td>
 <td><a href="https://github.com/QSCTech/rop2-web/tree/8c7ae5e">rop2-web · 8c7ae5e</a></td>
-<td><a href="rop2-web/README.md">前端</a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/README.md">前端</a></td>
 </tr>
 <tr>
 <td>Go / MySQL</td>
 <td><a href="https://github.com/QSCTech/rop2-api/tree/ad9c868">rop2-api · ad9c868</a></td>
-<td><a href="rop2-api/README.md">后端</a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/README.md">后端</a></td>
 </tr>
 </tbody>
 </table></div>
-<p>保留原项目的 <a href="LICENSE">GNU AGPL v3 许可证</a> 和模块说明。展示仓库按上游版本重新整理基线，略去编辑器配置及原仓库自动化文件，并将示例连接信息和密钥改为占位符。业务改动共涉及 38 个文件。</p>
+<p>保留原项目的 <a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/LICENSE">GNU AGPL v3 许可证</a> 和模块说明。展示仓库按上游版本重新整理基线，略去编辑器配置及原仓库自动化文件，并将示例连接信息和密钥改为占位符。业务改动共涉及 38 个文件。</p>
 <p>本仓库用于成果展示，未包含演示登录入口、数据库和上传材料。请勿直接连接现有业务库启动后端。原有初始化逻辑在查不到组织时可能重建数据库，详见<a href="#tech">数据库说明</a>。</p>
 </article>
 <article hidden id="changes"><h1>改动清单</h1>
@@ -124,229 +126,229 @@
 <tbody>
 <tr>
 <td>①（兼④）</td>
-<td><a href="rop2-web/src/status/StatusPage.tsx"><code>rop2-web/src/status/StatusPage.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/status/StatusPage.tsx"><code>rop2-web/src/status/StatusPage.tsx</code></a></td>
 <td>修改</td>
 <td>调整有场次时的提示，另加已报名场次说明及多标签页刷新。</td>
 </tr>
 <tr>
 <td>②（兼⑤）</td>
-<td><a href="rop2-web/src/apply/ApplyForm.tsx"><code>rop2-web/src/apply/ApplyForm.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/apply/ApplyForm.tsx"><code>rop2-web/src/apply/ApplyForm.tsx</code></a></td>
 <td>修改</td>
 <td>调整二维码尺寸，同时接入附件、草稿、可见题校验和提交等待。</td>
 </tr>
 <tr>
 <td>②</td>
-<td><a href="rop2-web/src/apply/ApplyForm.scss"><code>rop2-web/src/apply/ApplyForm.scss</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/apply/ApplyForm.scss"><code>rop2-web/src/apply/ApplyForm.scss</code></a></td>
 <td>修改</td>
 <td>在原居中容器上增加 16px 顶部间距。</td>
 </tr>
 <tr>
 <td>③</td>
-<td><a href="rop2-web/src/console/result/ResultOverview.tsx"><code>rop2-web/src/console/result/ResultOverview.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/result/ResultOverview.tsx"><code>rop2-web/src/console/result/ResultOverview.tsx</code></a></td>
 <td>修改</td>
 <td>一次取回列表与阶段总数，处理筛选切换、请求取消和操作后刷新。</td>
 </tr>
 <tr>
 <td>③</td>
-<td><a href="rop2-api/handler/resultManage.go"><code>rop2-api/handler/resultManage.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/resultManage.go"><code>rop2-api/handler/resultManage.go</code></a></td>
 <td>修改</td>
 <td>列表查询、志愿状态写入出错时返回失败，避免误报成功。</td>
 </tr>
 <tr>
 <td>③</td>
-<td><a href="rop2-api/model/intent.go"><code>rop2-api/model/intent.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/intent.go"><code>rop2-api/model/intent.go</code></a></td>
 <td>修改</td>
 <td>共用表单和部门条件，在同一事务中分组计数并查询当前页。</td>
 </tr>
 <tr>
 <td>④ 索引与导出（兼备注、改场）</td>
-<td><a href="rop2-web/src/console/interview/ScheduleList.tsx"><code>rop2-web/src/console/interview/ScheduleList.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/ScheduleList.tsx"><code>rop2-web/src/console/interview/ScheduleList.tsx</code></a></td>
 <td>修改</td>
 <td>确定所属表单，批量加载名单答卷，组织跳转、推进、导出、备注和修改入口。</td>
 </tr>
 <tr>
 <td>④ 索引与备注</td>
-<td><a href="rop2-web/src/console/interview/ScheduleList.scss"><code>rop2-web/src/console/interview/ScheduleList.scss</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/ScheduleList.scss"><code>rop2-web/src/console/interview/ScheduleList.scss</code></a></td>
 <td>新增</td>
 <td>布局索引、独立滚动区与吸顶备注，适配窄屏。</td>
 </tr>
 <tr>
 <td>④ 展示（兼⑤）</td>
-<td><a href="rop2-web/src/console/shared/ResultDisplay.tsx"><code>rop2-web/src/console/shared/ResultDisplay.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/shared/ResultDisplay.tsx"><code>rop2-web/src/console/shared/ResultDisplay.tsx</code></a></td>
 <td>修改</td>
 <td>抽出共享的 <code>ResultContent</code>，复用答卷渲染，处理附件下载和文件名格式化。</td>
 </tr>
 <tr>
 <td>④ 备注</td>
-<td><a href="rop2-web/src/console/interview/ScheduleNoteEditor.tsx"><code>rop2-web/src/console/interview/ScheduleNoteEditor.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/ScheduleNoteEditor.tsx"><code>rop2-web/src/console/interview/ScheduleNoteEditor.tsx</code></a></td>
 <td>新增</td>
 <td>按面试报名记录编辑，防抖、串行写入，显示只读、保存状态和重试。</td>
 </tr>
 <tr>
 <td>④ 备注</td>
-<td><a href="rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a></td>
 <td>新增</td>
 <td>为已有的 <code>interview_schedules</code> 表增加可空文本列 <code>note</code>。</td>
 </tr>
 <tr>
 <td>④ 备注与改场</td>
-<td><a href="rop2-api/handler/interviewManage.go"><code>rop2-api/handler/interviewManage.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/interviewManage.go"><code>rop2-api/handler/interviewManage.go</code></a></td>
 <td>修改</td>
 <td>扩展名单读取，新增备注及改场接口，处理管理员调整报名时的冲突。</td>
 </tr>
 <tr>
 <td>④ 备注与改场</td>
-<td><a href="rop2-api/model/interviewSchedule.go"><code>rop2-api/model/interviewSchedule.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/interviewSchedule.go"><code>rop2-api/model/interviewSchedule.go</code></a></td>
 <td>修改</td>
 <td>保存单条报名备注，报名和手动调整时锁定场次并检查部门变化。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
-<td><a href="rop2-api/model/interview.go"><code>rop2-api/model/interview.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/interview.go"><code>rop2-api/model/interview.go</code></a></td>
 <td>修改</td>
 <td>封装场次行锁，复核已报名人数及部门，按字段更新。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
-<td><a href="rop2-web/src/api/interview.ts"><code>rop2-web/src/api/interview.ts</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/api/interview.ts"><code>rop2-web/src/api/interview.ts</code></a></td>
 <td>修改</td>
 <td>用 <code>saveInterview</code> 统一新建、修改请求和错误处理。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
-<td><a href="rop2-web/src/console/interview/InterviewForm.tsx"><code>rop2-web/src/console/interview/InterviewForm.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/InterviewForm.tsx"><code>rop2-web/src/console/interview/InterviewForm.tsx</code></a></td>
 <td>新增</td>
 <td>共用新建和编辑弹窗，回填、校验、提醒并广播保存结果。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
-<td><a href="rop2-web/src/console/interview/InterviewManage.tsx"><code>rop2-web/src/console/interview/InterviewManage.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/InterviewManage.tsx"><code>rop2-web/src/console/interview/InterviewManage.tsx</code></a></td>
 <td>修改</td>
 <td>从管理页提取表单，增加卡片修改入口和保存后列表刷新。</td>
 </tr>
 <tr>
 <td>④ 改场</td>
-<td><a href="rop2-web/src/console/interview/InterviewList.tsx"><code>rop2-web/src/console/interview/InterviewList.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/interview/InterviewList.tsx"><code>rop2-web/src/console/interview/InterviewList.tsx</code></a></td>
 <td>修改</td>
 <td>跨日、跨年时补充结束日期，减少时间歧义。</td>
 </tr>
 <tr>
 <td>⑤ 题型</td>
-<td><a href="rop2-web/src/console/shared/useForm.ts"><code>rop2-web/src/console/shared/useForm.ts</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/shared/useForm.ts"><code>rop2-web/src/console/shared/useForm.ts</code></a></td>
 <td>修改</td>
 <td>在题型联合中加入 <code>AttachmentQuestion</code>。</td>
 </tr>
 <tr>
 <td>⑤ 题型</td>
-<td><a href="rop2-web/src/console/form/PreviewWithEditor.tsx"><code>rop2-web/src/console/form/PreviewWithEditor.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/console/form/PreviewWithEditor.tsx"><code>rop2-web/src/console/form/PreviewWithEditor.tsx</code></a></td>
 <td>修改</td>
 <td>增加“附件上传”选项，保留标题、说明和必填属性。</td>
 </tr>
 <tr>
 <td>⑤ 题型</td>
-<td><a href="rop2-web/src/shared/FormQuestion.tsx"><code>rop2-web/src/shared/FormQuestion.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/shared/FormQuestion.tsx"><code>rop2-web/src/shared/FormQuestion.tsx</code></a></td>
 <td>修改</td>
 <td>扩充答案类型，分派附件组件和校验状态。</td>
 </tr>
 <tr>
 <td>⑤ 题型</td>
-<td><a href="rop2-web/src/shared/AttachmentField.tsx"><code>rop2-web/src/shared/AttachmentField.tsx</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/shared/AttachmentField.tsx"><code>rop2-web/src/shared/AttachmentField.tsx</code></a></td>
 <td>新增</td>
 <td>提供选择、上传中、原名展示、删除、重传及卸载取消。</td>
 </tr>
 <tr>
 <td>⑤ 传输</td>
-<td><a href="rop2-web/src/api/attachment.ts"><code>rop2-web/src/api/attachment.ts</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/api/attachment.ts"><code>rop2-web/src/api/attachment.ts</code></a></td>
 <td>新增</td>
 <td>前置检查文件和返回值，上传表单数据并鉴权下载。</td>
 </tr>
 <tr>
 <td>⑤ 传输</td>
-<td><a href="rop2-web/src/api/core.ts"><code>rop2-web/src/api/core.ts</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/api/core.ts"><code>rop2-web/src/api/core.ts</code></a></td>
 <td>修改</td>
 <td>新增 <code>postMultipart</code>，复用令牌处理，让浏览器生成 multipart 边界。</td>
 </tr>
 <tr>
 <td>⑤ 传输（兼④）</td>
-<td><a href="rop2-web/src/exportUtils.ts"><code>rop2-web/src/exportUtils.ts</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-web/src/exportUtils.ts"><code>rop2-web/src/exportUtils.ts</code></a></td>
 <td>修改</td>
 <td>共用下载工具延时回收 Blob URL，CSV 转义工具为既有能力。</td>
 </tr>
 <tr>
 <td>⑤ 路由</td>
-<td><a href="rop2-api/main.go"><code>rop2-api/main.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/main.go"><code>rop2-api/main.go</code></a></td>
 <td>修改</td>
 <td>在通用请求体日志中间件前注册附件路由。</td>
 </tr>
 <tr>
 <td>⑤ 鉴权</td>
-<td><a href="rop2-api/handler/auth.go"><code>rop2-api/handler/auth.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/auth.go"><code>rop2-api/handler/auth.go</code></a></td>
 <td>修改</td>
 <td>登录校验已中止时提前返回，避免继续读取缺失的身份。</td>
 </tr>
 <tr>
 <td>⑤ 传输</td>
-<td><a href="rop2-api/handler/attachment.go"><code>rop2-api/handler/attachment.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/attachment.go"><code>rop2-api/handler/attachment.go</code></a></td>
 <td>新增</td>
 <td>注册上传、下载接口，限制请求体、安全落盘并强制下载。</td>
 </tr>
 <tr>
 <td>⑤ 提交</td>
-<td><a href="rop2-api/handler/applicantService.go"><code>rop2-api/handler/applicantService.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/applicantService.go"><code>rop2-api/handler/applicantService.go</code></a></td>
 <td>修改</td>
 <td>传入实际表单定义，区分必填缺失、无效附件与服务端错误。</td>
 </tr>
 <tr>
 <td>⑤ 提交</td>
-<td><a href="rop2-api/model/result.go"><code>rop2-api/model/result.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/result.go"><code>rop2-api/model/result.go</code></a></td>
 <td>修改</td>
 <td>在答卷事务内确认附件归属与状态，成功后清理被替换文件。</td>
 </tr>
 <tr>
 <td>⑤ 存储</td>
-<td><a href="rop2-api/model/attachment.go"><code>rop2-api/model/attachment.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/attachment.go"><code>rop2-api/model/attachment.go</code></a></td>
 <td>新增</td>
 <td>定义元数据、题组可见性、草稿替换、正式引用及组织范围查询。</td>
 </tr>
 <tr>
 <td>⑤ 存储</td>
-<td><a href="rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a></td>
 <td>修改</td>
 <td>把 <code>Attachment</code> 加入已有 GORM 自动迁移列表。</td>
 </tr>
 <tr>
 <td>⑤ 存储</td>
-<td><a href="rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a></td>
 <td>新增</td>
 <td>创建附件元数据表及每人每题的草稿和正式件唯一约束。</td>
 </tr>
 <tr>
 <td>⑤ 部署</td>
-<td><a href="rop2-api/.gitignore"><code>rop2-api/.gitignore</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/.gitignore"><code>rop2-api/.gitignore</code></a></td>
 <td>修改</td>
 <td>忽略 <code>uploads/</code>，防止将上传物纳入源码。</td>
 </tr>
 <tr>
 <td>⑤ 部署</td>
-<td><a href="rop2-api/.dockerignore"><code>rop2-api/.dockerignore</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/.dockerignore"><code>rop2-api/.dockerignore</code></a></td>
 <td>修改</td>
 <td>将 <code>uploads/</code> 排除在镜像构建上下文之外。</td>
 </tr>
 <tr>
 <td>⑤ 部署</td>
-<td><a href="rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a></td>
 <td>修改</td>
 <td>为 <code>go-server</code> 挂载独立附件卷。</td>
 </tr>
 <tr>
 <td>⑤ 测试</td>
-<td><a href="rop2-api/handler/attachment_test.go"><code>rop2-api/handler/attachment_test.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/handler/attachment_test.go"><code>rop2-api/handler/attachment_test.go</code></a></td>
 <td>新增</td>
 <td>覆盖文件名白名单、异常名称和匿名下载返回 401。</td>
 </tr>
 <tr>
 <td>⑤ 测试</td>
-<td><a href="rop2-api/model/attachment_test.go"><code>rop2-api/model/attachment_test.go</code></a></td>
+<td><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/attachment_test.go"><code>rop2-api/model/attachment_test.go</code></a></td>
 <td>新增</td>
 <td>覆盖 UUID 路径、条件题可见性、必填及无效引用。</td>
 </tr>
@@ -396,14 +398,14 @@
 <h2>2. 数据库、存储与部署注意事项</h2>
 <h3>迁移与发布顺序</h3>
 <ol>
-<li><strong>先核对目标库和备份。</strong> <a href="rop2-api/main.go"><code>rop2-api/main.go</code></a> 中有原有的 <code>CountOrg() &lt;= 0</code> 启动分支，会调用 <code>ResetDb()</code>。<a href="rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a> 中该函数会删除并重建数据库。正式环境应先确认连接、组织数据和恢复方案，隔离这条初始化路径，严禁以重置数据库代替迁移。</li>
+<li><strong>先核对目标库和备份。</strong> <a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/main.go"><code>rop2-api/main.go</code></a> 中有原有的 <code>CountOrg() &lt;= 0</code> 启动分支，会调用 <code>ResetDb()</code>。<a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/model/db.go"><code>rop2-api/model/db.go</code></a> 中该函数会删除并重建数据库。正式环境应先确认连接、组织数据和恢复方案，隔离这条初始化路径，严禁以重置数据库代替迁移。</li>
 <li><strong>按实际配置选择迁移方式。</strong> <code>utils.Cfg.MigrateDb</code> 启用时，已有 <code>AutoMigrate</code> 包含 <code>Attachment</code> 和 <code>InterviewSchedule</code>。手工管理的已有库应先核对当前表结构，按需执行下面两份脚本。不要在自动迁移已建列后重复执行加列脚本。
 <ul>
-<li><a href="rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a> 执行 <code>ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL</code>。该语句没有重复执行保护，列不存在时执行一次。存量空值在读取时转为空字符串。</li>
-<li><a href="rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a> 通过 <code>CREATE TABLE IF NOT EXISTS</code> 创建 <code>attachments</code>，使用 InnoDB 和 utf8mb4。若表已经存在，需另行比对字段和索引，脚本不会修正旧结构。</li>
+<li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addInterviewScheduleNote.sql"><code>rop2-api/sql/addInterviewScheduleNote.sql</code></a> 执行 <code>ALTER TABLE interview_schedules ADD COLUMN note TEXT NULL</code>。该语句没有重复执行保护，列不存在时执行一次。存量空值在读取时转为空字符串。</li>
+<li><a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/sql/addAttachments.sql"><code>rop2-api/sql/addAttachments.sql</code></a> 通过 <code>CREATE TABLE IF NOT EXISTS</code> 创建 <code>attachments</code>，使用 InnoDB 和 utf8mb4。若表已经存在，需另行比对字段和索引，脚本不会修正旧结构。</li>
 </ul>
 </li>
-<li><strong>挂载持久存储后部署后端，再开放前端入口。</strong> 后端进程相对工作目录使用 <code>./uploads/</code>。<a href="rop2-api/Dockerfile"><code>rop2-api/Dockerfile</code></a> 的运行目录是 <code>/app</code>，<a href="rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a> 将命名卷 <code>rop2_uploads</code> 挂到 <code>/app/uploads</code>。确保运行用户有读写权限，备份和恢复要覆盖数据库与文件卷。多实例需要一致的文件视图。</li>
+<li><strong>挂载持久存储后部署后端，再开放前端入口。</strong> 后端进程相对工作目录使用 <code>./uploads/</code>。<a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/Dockerfile"><code>rop2-api/Dockerfile</code></a> 的运行目录是 <code>/app</code>，<a href="https://github.com/fsdosu/ROP2-Enhancement/blob/main/rop2-api/compose.yml"><code>rop2-api/compose.yml</code></a> 将命名卷 <code>rop2_uploads</code> 挂到 <code>/app/uploads</code>。确保运行用户有读写权限，备份和恢复要覆盖数据库与文件卷。多实例需要一致的文件视图。</li>
 <li><strong>检查网关和构建边界。</strong> 不把上传目录映射为静态站点。<code>.gitignore</code> 和 <code>.dockerignore</code> 分别控制 Git 与构建上下文，不提供运行时访问控制。反向代理需允许 10 MiB 文件加 multipart 封装开销。跨域部署还需让前端可读 <code>Content-Disposition</code>，否则浏览器端的下载检查可能失败。</li>
 </ol>
 <p><strong>附件表的实际字段。</strong> <code>attachments.id CHAR(36)</code> 为主键，<code>form INT UNSIGNED</code>、<code>zju_id CHAR(10)</code>、<code>question INT UNSIGNED</code>、<code>submitted BOOLEAN DEFAULT FALSE</code>、<code>name VARCHAR(255)</code> 均非空。唯一索引 <code>uni_attachment_slot (form, zju_id, question, submitted)</code> 允许每人每表每题各保留一份草稿和一份正式件。原名在 <code>name</code>，答卷引用在 <code>results.content</code>，文件字节只存于文件系统。迁移脚本未声明外键或级联清理。</p>
